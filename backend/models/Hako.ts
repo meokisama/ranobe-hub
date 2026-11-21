@@ -46,7 +46,7 @@ const HakoSchema = new Schema<IHako>(
   { timestamps: true },
 );
 
-// Indexes for query optimization (hakoId already gets a unique index automatically)
+// hakoId already has a unique index
 HakoSchema.index({ name: 1 });
 HakoSchema.index({ uploader: 1 });
 HakoSchema.index({ translator: 1 });

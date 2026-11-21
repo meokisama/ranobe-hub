@@ -16,12 +16,10 @@ interface KonoranoBody {
   notify?: boolean;
 }
 
-// Revalidate frontend (background, non-blocking)
 const invalidateKonoranoCache = (): void => {
   setImmediate(() => void revalidateFrontend("konoranos"));
 };
 
-// Get all konoranos (paginated)
 export const getAllKonoranos = async (req: Request, res: Response) => {
   try {
     // page/limit already sanitized by validatePagination (.toInt())
@@ -48,7 +46,6 @@ export const getAllKonoranos = async (req: Request, res: Response) => {
   }
 };
 
-// Get konorano by ID
 export const getKonoranoById = async (req: Request, res: Response) => {
   try {
     const konorano = await Konorano.findById(req.params.id);
@@ -64,10 +61,9 @@ export const getKonoranoById = async (req: Request, res: Response) => {
   }
 };
 
-// Create konorano
 export const createKonorano = async (req: TypedRequest<KonoranoBody>, res: Response) => {
   const files = req.files as UploadedFiles;
-  // Multer writes files to disk before the handler runs — clean up if anything below fails
+  // Multer writes files to disk before the handler runs, so clean up if anything below fails
   const filesToCleanupOnError: string[] = [];
   if (files?.cover?.[0]) filesToCleanupOnError.push(files.cover[0].path);
   if (files?.konorano?.[0]) filesToCleanupOnError.push(files.konorano[0].path);
@@ -84,7 +80,7 @@ export const createKonorano = async (req: TypedRequest<KonoranoBody>, res: Respo
 
     const newKonorano = new Konorano({
       name,
-      author: author || "宝島社", // use provided value or default
+      author: author || "宝島社",
       coverImage: coverFile.filename,
       filePath: konoranoFile.filename,
       releaseDate,
@@ -93,12 +89,10 @@ export const createKonorano = async (req: TypedRequest<KonoranoBody>, res: Respo
 
     const konorano = await newKonorano.save();
 
-    // Save succeeded — keep the files
     filesToCleanupOnError.length = 0;
 
     invalidateKonoranoCache();
 
-    // Notify subscribers (background, non-blocking)
     if (req.body.notify !== false) setImmediate(() => void sendNotification(name));
 
     res.json(konorano);
@@ -111,10 +105,8 @@ export const createKonorano = async (req: TypedRequest<KonoranoBody>, res: Respo
   }
 };
 
-// Update konorano
 export const updateKonorano = async (req: TypedRequest<KonoranoBody>, res: Response) => {
   const files = req.files as UploadedFiles;
-  // Newly uploaded files — clean up if downstream fails
   const newFilesToCleanupOnError: string[] = [];
   if (files?.cover?.[0]) newFilesToCleanupOnError.push(files.cover[0].path);
   if (files?.konorano?.[0]) newFilesToCleanupOnError.push(files.konorano[0].path);
@@ -133,7 +125,6 @@ export const updateKonorano = async (req: TypedRequest<KonoranoBody>, res: Respo
       viURL,
     };
 
-    // Only update author if a value was provided
     if (author) {
       konoranoFields.author = author;
     }
@@ -157,7 +148,6 @@ export const updateKonorano = async (req: TypedRequest<KonoranoBody>, res: Respo
 
     const updatedKonorano = await Konorano.findByIdAndUpdate(req.params.id, { $set: konoranoFields }, { new: true });
 
-    // DB update succeeded — keep new files, delete old ones
     newFilesToCleanupOnError.length = 0;
     await Promise.all(oldFilesToDelete.map((f) => deleteOldFile(f.filename, f.type, f.def)));
 
@@ -176,7 +166,6 @@ export const updateKonorano = async (req: TypedRequest<KonoranoBody>, res: Respo
   }
 };
 
-// Delete konorano
 export const deleteKonorano = async (req: Request, res: Response) => {
   try {
     const konorano = await Konorano.findById(req.params.id);
@@ -184,7 +173,6 @@ export const deleteKonorano = async (req: Request, res: Response) => {
       return notFoundResponse(res, "konorano");
     }
 
-    // Delete associated files
     const deletePromises: Promise<boolean>[] = [];
 
     if (konorano.coverImage !== "default-cover.jpg") {

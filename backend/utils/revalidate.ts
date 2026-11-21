@@ -1,9 +1,5 @@
-// Calls the frontend's on-demand revalidation endpoint to rebuild ISR pages right
-// after a book is added/edited/deleted, instead of waiting out the 6h cycle.
-//
-// Runs via setImmediate in the controller so it doesn't block the response. Any error
-// (frontend down, wrong secret, timeout...) is only logged and never breaks the
-// already-successful request.
+// Rebuilds the frontend's ISR pages right after a change instead of waiting out the 6h cycle.
+// Errors are only logged: the request that triggered it has already succeeded.
 export const revalidateFrontend = async (tags: string | string[]): Promise<void> => {
   const secret = process.env.REVALIDATE_SECRET;
   const frontendUrl = process.env.FRONTEND_URL;

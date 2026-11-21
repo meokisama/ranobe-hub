@@ -5,34 +5,16 @@ import { validateHako, validateObjectId, validatePagination } from "../middlewar
 
 const router = express.Router();
 
-// @route   GET api/hakos
-// @desc    Get all hakos (paginated + search)
-// @access  Public
 router.get("/", validatePagination, hakoController.getAllHakos);
 
-// @route   GET api/hakos/by-hako-id/:hakoId
-// @desc    Get hako by hakoId (original id from data.json)
-// @access  Public
 router.get("/by-hako-id/:hakoId", hakoController.getHakoByHakoId);
 
-// @route   GET api/hakos/:id
-// @desc    Get hako by Mongo _id
-// @access  Public
 router.get("/:id", validateObjectId, hakoController.getHakoById);
 
-// @route   POST api/hakos
-// @desc    Create hako
-// @access  Admin
 router.post("/", [adminAuth, ...validateHako], hakoController.createHako);
 
-// @route   PUT api/hakos/:id
-// @desc    Update hako
-// @access  Admin
 router.put("/:id", [adminAuth, ...validateObjectId, ...validateHako], hakoController.updateHako);
 
-// @route   DELETE api/hakos/:id
-// @desc    Delete hako
-// @access  Admin
 router.delete("/:id", [adminAuth, ...validateObjectId], hakoController.deleteHako);
 
 export default router;

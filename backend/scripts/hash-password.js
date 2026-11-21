@@ -12,7 +12,6 @@ async function changeAdminPassword(newPassword) {
   }
 }
 
-// Lấy mật khẩu mới từ tham số dòng lệnh
 const newPassword = process.argv[2];
 if (!newPassword) {
   console.error("Vui lòng nhập mật khẩu mới");

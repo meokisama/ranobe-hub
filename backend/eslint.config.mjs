@@ -6,7 +6,6 @@ export default tseslint.config(
     ignores: ["node_modules/", "dist/", "reader/", "uploads/", "scripts/", "eslint.config.mjs"],
   },
 
-  // Base ESLint rules + typescript-eslint type-aware rules
   js.configs.recommended,
   ...tseslint.configs.recommendedTypeChecked,
 

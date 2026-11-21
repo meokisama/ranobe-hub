@@ -16,7 +16,7 @@ const buildUnsubscribeUrl = (email: string): string => {
   return `${process.env.FRONTEND_URL}/unsubscribe?token=${encodeURIComponent(token)}`;
 };
 
-// Bulletproof button — VML fallback for Outlook desktop
+// Bulletproof button: VML fallback for Outlook desktop
 const renderButton = (href: string, label: string, { color = "#111111", textColor = "#ffffff" }: { color?: string; textColor?: string } = {}): string => `
   <table role="presentation" cellspacing="0" cellpadding="0" border="0" align="center" style="margin: 0 auto;">
     <tr>
@@ -38,7 +38,7 @@ const renderButton = (href: string, label: string, { color = "#111111", textColo
   </table>
 `;
 
-// Shared email layout — table-based, safe against Outlook/Gmail clipping
+// Shared email layout: table-based, safe against Outlook/Gmail clipping
 const renderLayout = ({
   preheader,
   title,
@@ -111,9 +111,8 @@ const subscriberFooter = (email: string): string => {
   `;
 };
 
-const adminFooter = `Email tự động từ hệ thống Ranobe Hub — không cần phản hồi.`;
+const adminFooter = `Email tự động từ hệ thống Ranobe Hub, không cần phản hồi.`;
 
-// 1) Notify admin of a new subscriber
 export const buildAdminNotifyEmail = (subscriberEmail: string): EmailPayload => {
   const time = new Date().toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" });
   const preheader = `Có subscriber mới: ${subscriberEmail}`;
@@ -135,7 +134,7 @@ export const buildAdminNotifyEmail = (subscriberEmail: string): EmailPayload => 
       </tr>
     </table>
   `;
-  const text = `Có người đăng ký mới\n\nEmail: ${subscriberEmail}\nThời gian: ${time}\n\n— Ranobe Hub`;
+  const text = `Có người đăng ký mới\n\nEmail: ${subscriberEmail}\nThời gian: ${time}\n\nRanobe Hub`;
 
   return {
     from: process.env.EMAIL_FROM as string,
@@ -146,7 +145,6 @@ export const buildAdminNotifyEmail = (subscriberEmail: string): EmailPayload => 
   };
 };
 
-// 2) Confirmation email for the subscriber
 export const buildConfirmationEmail = (email: string, isReactivation = false): EmailPayload => {
   const unsubscribeUrl = buildUnsubscribeUrl(email);
   const heading = isReactivation ? "Chào mừng bạn quay lại!" : "Đăng ký thành công!";
@@ -179,7 +177,7 @@ export const buildConfirmationEmail = (email: string, isReactivation = false): E
     "",
     `Huỷ đăng ký: ${unsubscribeUrl}`,
     "",
-    "— Ranobe Hub",
+    "Ranobe Hub",
   ].join("\n");
 
   return {
@@ -191,7 +189,6 @@ export const buildConfirmationEmail = (email: string, isReactivation = false): E
   };
 };
 
-// 3) New-book notification email
 export const buildNewBookEmail = (email: string, bookTitle: string): EmailPayload => {
   const preheader = `「${bookTitle}」vừa được đăng tải trên Ranobe Hub.`;
   const bodyHtml = `
@@ -212,7 +209,7 @@ export const buildNewBookEmail = (email: string, bookTitle: string): EmailPayloa
     "",
     `Huỷ đăng ký: ${buildUnsubscribeUrl(email)}`,
     "",
-    "— Ranobe Hub",
+    "Ranobe Hub",
   ].join("\n");
 
   return {

@@ -1,4 +1,3 @@
-// Validate required environment variables
 const requiredEnvVars = ["JWT_SECRET", "ADMIN_PASSWORD"];
 
 requiredEnvVars.forEach((varName) => {
@@ -9,7 +8,6 @@ requiredEnvVars.forEach((varName) => {
   }
 });
 
-// Validate JWT_SECRET strength
 if (process.env.JWT_SECRET && process.env.JWT_SECRET.length < 32) {
   console.warn("WARNING: JWT_SECRET should be at least 32 characters long for security.");
 }

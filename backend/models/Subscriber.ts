@@ -24,7 +24,7 @@ const subscriberSchema = new Schema<ISubscriber>(
   { timestamps: true },
 );
 
-// Indexes for query optimization (email already gets a unique index automatically)
+// email already has a unique index
 subscriberSchema.index({ isActive: 1 });
 
 export default mongoose.model<ISubscriber>("Subscriber", subscriberSchema);

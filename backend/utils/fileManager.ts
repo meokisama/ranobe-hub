@@ -4,11 +4,7 @@ import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-/**
- * Delete a file if it exists.
- * @param filePath - Absolute path to the file
- * @returns true on success or if the file is missing, false on error
- */
+/** Returns true on success or if the file is missing. */
 export async function deleteFileIfExists(filePath: string): Promise<boolean> {
   try {
     await fs.unlink(filePath);
@@ -16,7 +12,7 @@ export async function deleteFileIfExists(filePath: string): Promise<boolean> {
     return true;
   } catch (err) {
     if ((err as NodeJS.ErrnoException).code === "ENOENT") {
-      // File doesn't exist — not an error
+      // File doesn't exist: not an error
       return true;
     }
     console.error(`Error deleting file ${filePath}:`, err);
@@ -24,22 +20,16 @@ export async function deleteFileIfExists(filePath: string): Promise<boolean> {
   }
 }
 
-/**
- * Delete an old file on update (cover or ebook).
- * @param filename - Old file name
- * @param uploadType - Upload type: 'covers' or 'ebooks'
- * @param defaultFilename - Default file name; never deleted
- */
+/** defaultFilename is never deleted. */
 export async function deleteOldFile(filename: string, uploadType = "ebooks", defaultFilename: string | null = null): Promise<boolean> {
   if (defaultFilename && filename === defaultFilename) {
-    return true; // Never delete the default file
+    return true;
   }
 
   const filePath = path.join(__dirname, `../uploads/${uploadType}`, filename);
   return await deleteFileIfExists(filePath);
 }
 
-/** Create a directory if it doesn't exist. */
 export async function createDirIfNotExists(dirPath: string): Promise<boolean> {
   try {
     await fs.mkdir(dirPath, { recursive: true });
@@ -51,7 +41,6 @@ export async function createDirIfNotExists(dirPath: string): Promise<boolean> {
   }
 }
 
-/** Create all required upload directories. */
 export async function initializeUploadDirs(): Promise<void> {
   const baseDir = path.join(__dirname, "../uploads");
   const dirs = [baseDir, path.join(baseDir, "covers"), path.join(baseDir, "ebooks")];

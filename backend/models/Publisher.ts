@@ -17,6 +17,6 @@ const PublisherSchema = new Schema<IPublisher>(
   { timestamps: true },
 );
 
-// name already gets a unique index automatically, so no extra index is needed
+// name already has a unique index
 
 export default mongoose.model<IPublisher>("Publisher", PublisherSchema);

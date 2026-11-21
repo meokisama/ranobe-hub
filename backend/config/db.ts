@@ -18,7 +18,6 @@ const connectDB = async (): Promise<void> => {
 
     let connectionString = MONGO_URI;
 
-    // Inject credentials into the connection string when provided
     if (MONGO_USER && MONGO_PASSWORD) {
       if (MONGO_URI.includes("@")) {
         // URI already embeds credentials; leave as-is

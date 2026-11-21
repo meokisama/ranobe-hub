@@ -35,9 +35,8 @@ export function bookKey(book: string): Buffer {
 }
 
 /**
- * Encrypt epub content sent to the reader. Format: iv(12) || ciphertext || tag(16).
- * The reader decrypts in memory (WebCrypto) before parsing, so "save response"
- * yields only ciphertext, not a usable .epub file.
+ * Format: iv(12) || ciphertext || tag(16). The reader decrypts in memory (WebCrypto),
+ * so a response saved from the Network tab is not a usable .epub.
  */
 export function encryptEpub(buf: Buffer, key: Buffer): Buffer {
   const iv = crypto.randomBytes(12);

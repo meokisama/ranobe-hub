@@ -9,7 +9,6 @@ interface PublisherBody {
   name: string;
 }
 
-// Get all publishers
 export const getAllPublishers = async (_req: Request, res: Response) => {
   try {
     const publishers = await Publisher.find().select("-__v").sort({ name: 1 });
@@ -19,7 +18,6 @@ export const getAllPublishers = async (_req: Request, res: Response) => {
   }
 };
 
-// Create publisher
 export const createPublisher = async (req: TypedRequest<PublisherBody>, res: Response) => {
   try {
     const { name } = req.body;
@@ -40,12 +38,10 @@ export const createPublisher = async (req: TypedRequest<PublisherBody>, res: Res
   }
 };
 
-// Update publisher
 export const updatePublisher = async (req: TypedRequest<PublisherBody>, res: Response) => {
   try {
     const { name } = req.body;
 
-    // Reject if the new name is already taken by another publisher
     const existingPublisher = await Publisher.findOne({
       name,
       _id: { $ne: req.params.id },
@@ -71,7 +67,6 @@ export const updatePublisher = async (req: TypedRequest<PublisherBody>, res: Res
   }
 };
 
-// Delete publisher
 export const deletePublisher = async (req: Request, res: Response) => {
   try {
     const publisher = await Publisher.findById(req.params.id);

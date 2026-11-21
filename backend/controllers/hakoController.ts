@@ -15,12 +15,10 @@ interface HakoBody {
   pdf?: string;
 }
 
-// Revalidate frontend (background, non-blocking)
 const invalidateHakoCache = (): void => {
   setImmediate(() => void revalidateFrontend("hakos"));
 };
 
-// Get all hakos (paginated + search)
 export const getAllHakos = async (req: Request, res: Response) => {
   try {
     // page/limit already sanitized by validatePagination (.toInt())
@@ -62,7 +60,6 @@ export const getAllHakos = async (req: Request, res: Response) => {
   }
 };
 
-// Get hako by Mongo _id
 export const getHakoById = async (req: Request, res: Response) => {
   try {
     const hako = await Hako.findById(req.params.id);
@@ -78,7 +75,7 @@ export const getHakoById = async (req: Request, res: Response) => {
   }
 };
 
-// Get hako by hakoId (original id from data.json)
+// hakoId is the original id from data.json
 export const getHakoByHakoId = async (req: Request, res: Response) => {
   try {
     const hako = await Hako.findOne({ hakoId: req.params.hakoId });
@@ -91,7 +88,6 @@ export const getHakoByHakoId = async (req: Request, res: Response) => {
   }
 };
 
-// Create hako
 export const createHako = async (req: TypedRequest<HakoBody>, res: Response) => {
   try {
     const { hakoId, name, uploader, translator, lastUpdated, epub, pdf } = req.body;
@@ -125,7 +121,6 @@ export const createHako = async (req: TypedRequest<HakoBody>, res: Response) => 
   }
 };
 
-// Update hako
 export const updateHako = async (req: TypedRequest<HakoBody>, res: Response) => {
   try {
     const { hakoId, name, uploader, translator, lastUpdated, epub, pdf } = req.body;
@@ -157,7 +152,6 @@ export const updateHako = async (req: TypedRequest<HakoBody>, res: Response) => 
   }
 };
 
-// Delete hako
 export const deleteHako = async (req: Request, res: Response) => {
   try {
     const hako = await Hako.findByIdAndDelete(req.params.id);

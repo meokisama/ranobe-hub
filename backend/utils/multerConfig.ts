@@ -11,11 +11,9 @@ export interface UploadConfig {
   fieldMapping: Record<string, string>;
   /** Map field names to allowed file extensions, e.g. { cover: ['.jpg'], ebook: ['.epub'] } */
   allowedTypes: Record<string, string[]>;
-  /** Field configurations for upload.fields() */
   fields: readonly multer.Field[];
 }
 
-/** Create the multer storage configuration. */
 function createStorage(fieldMapping: Record<string, string>): multer.StorageEngine {
   return multer.diskStorage({
     destination: function (_req: Request, file: Express.Multer.File, cb) {
@@ -34,7 +32,6 @@ function createStorage(fieldMapping: Record<string, string>): multer.StorageEngi
   });
 }
 
-/** Create the multer file filter. */
 function createFileFilter(allowedTypes: Record<string, string[]>) {
   return function (_req: Request, file: Express.Multer.File, cb: multer.FileFilterCallback) {
     const allowed = allowedTypes[file.fieldname];
@@ -52,7 +49,6 @@ function createFileFilter(allowedTypes: Record<string, string[]>) {
   };
 }
 
-/** Create the multer upload middleware from a config. */
 export function createUploadMiddleware(config: UploadConfig) {
   const { fieldMapping, allowedTypes, fields } = config;
 
@@ -67,7 +63,6 @@ export function createUploadMiddleware(config: UploadConfig) {
   return upload.fields(fields);
 }
 
-/** Upload config for Ebook. */
 export const ebookUploadConfig: UploadConfig = {
   fieldMapping: {
     cover: "covers",
@@ -83,7 +78,6 @@ export const ebookUploadConfig: UploadConfig = {
   ],
 };
 
-/** Upload config for Konorano. */
 export const konoranoUploadConfig: UploadConfig = {
   fieldMapping: {
     cover: "covers",

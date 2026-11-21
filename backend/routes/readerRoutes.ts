@@ -13,9 +13,7 @@ const ERROR_DIR = path.join(BACKEND_ROOT, "error");
 
 const router = express.Router();
 
-// Only issue tokens to requests from the reader/admin pages on the same host
-// (deters arbitrary token farming). Referer is spoofable, so this is just a first
-// hurdle — the real strength is the per-book, short-lived token below.
+// Referer is spoofable: this only deters token farming. The per-book, short-lived token is the real check.
 function fromReaderPage(req: Request): boolean {
   const referer = req.get("referer");
   if (!referer) return false;
@@ -27,10 +25,8 @@ function fromReaderPage(req: Request): boolean {
   }
 }
 
-// Serve reader static assets
 router.use("/reader", express.static(READER_DIR));
 
-// Reader requests a short-lived token for the book it's about to open; required to download the epub.
 router.get("/api/reader/token", apiLimiter, (req: Request, res: Response) => {
   const book = req.query.book;
   if (!book || typeof book !== "string") {
@@ -40,18 +36,11 @@ router.get("/api/reader/token", apiLimiter, (req: Request, res: Response) => {
     return res.status(403).json({ msg: "Truy cập không hợp lệ" });
   }
   const name = book.replace(/\.epub$/i, "");
-  // Include the decryption key (only for requests past the referer gate). The epub
-  // is encrypted on-the-fly on download, so this key is required to read it — and
-  // "save response" in the Network tab yields only ciphertext, not a usable .epub.
+  // The download is encrypted (see encryptEpub), so the reader needs this key to open it.
   res.json({ token: signReaderToken(name), key: bookKey(name).toString("base64") });
 });
 
-// Download epub: requires a valid token (X-Reader-Token header) matching the exact
-// book name, and returns the ENCRYPTED payload (AES-256-GCM). The reader decrypts in
-// memory with the key from the token endpoint. Replaces the old (spoofable) Referer
-// check; the token expires in 10 min so leaked links are useless, one token can't
-// open another book, and you can't "save response" to rip the epub since what crosses
-// the network isn't a .epub file.
+// Needs an X-Reader-Token for this exact book and returns AES-256-GCM ciphertext, not a .epub.
 router.use("/uploads/ebooks", async (req: Request, res: Response) => {
   const forbidden = () => res.status(403).sendFile(path.join(ERROR_DIR, "403.html"));
   const token = req.get("x-reader-token") || req.query.token;

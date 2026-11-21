@@ -21,7 +21,6 @@ const limiter = new Bottleneck({
   maxConcurrent: 1,
 });
 
-// Send emails in batches of up to 100
 const sendBatched = async (emails: EmailPayload[]): Promise<void> => {
   if (!emails.length) return;
   for (let i = 0; i < emails.length; i += BATCH_SIZE) {
@@ -37,7 +36,6 @@ const sendBatched = async (emails: EmailPayload[]): Promise<void> => {
   }
 };
 
-// Subscribe
 export const subscribe = async (req: TypedRequest<SubscribeBody>, res: Response) => {
   try {
     const { email } = req.body;
@@ -51,7 +49,6 @@ export const subscribe = async (req: TypedRequest<SubscribeBody>, res: Response)
         return validationErrorResponse(res, "Email này đã được đăng ký trước đó");
       }
 
-      // Reactivate an existing inactive subscriber
       existingSubscriber.isActive = true;
       await existingSubscriber.save();
       isReactivation = true;
@@ -67,7 +64,6 @@ export const subscribe = async (req: TypedRequest<SubscribeBody>, res: Response)
     const subscriber = new Subscriber({ email });
     await subscriber.save();
 
-    // Combine both emails into one batch to use a single request; send in background
     setImmediate(() => {
       void sendBatched([buildConfirmationEmail(email, false), buildAdminNotifyEmail(email)]);
     });
@@ -79,7 +75,6 @@ export const subscribe = async (req: TypedRequest<SubscribeBody>, res: Response)
   }
 };
 
-// Unsubscribe
 export const unsubscribe = async (req: Request, res: Response) => {
   try {
     const { token } = req.query;
@@ -114,7 +109,6 @@ export const unsubscribe = async (req: Request, res: Response) => {
   }
 };
 
-// Notify all subscribers
 export const sendNotification = async (bookTitle: string): Promise<void> => {
   try {
     const subscribers = await Subscriber.find({ isActive: true });

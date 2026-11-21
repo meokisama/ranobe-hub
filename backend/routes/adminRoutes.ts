@@ -7,14 +7,10 @@ import adminAuth from "../middleware/adminAuth.js";
 
 const router = express.Router();
 
-// @route   POST api/admin/login
-// @desc    Admin login
-// @access  Public
 router.post("/login", loginLimiter, async (req: Request, res: Response) => {
   try {
     const { password } = (req.body ?? {}) as { password?: string };
 
-    // Compare against the hashed password
     const isMatch = await bcrypt.compare(password ?? "", config.ADMIN_PASSWORD);
 
     if (isMatch) {
@@ -35,9 +31,6 @@ router.post("/login", loginLimiter, async (req: Request, res: Response) => {
   }
 });
 
-// @route   GET api/admin/verify
-// @desc    Verify admin token
-// @access  Admin
 router.get("/verify", adminAuth, (_req: Request, res: Response) => {
   res.json({ msg: "Token hợp lệ" });
 });

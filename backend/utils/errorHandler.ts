@@ -5,7 +5,6 @@ interface ErrorResponseBody {
   details?: unknown;
 }
 
-/** Build a standardized error response. */
 export function errorResponse(res: Response, status: number, message: string, details: unknown = null): Response {
   const response: ErrorResponseBody = { msg: message };
   if (details) {
@@ -31,10 +30,7 @@ export function validationErrorResponse(res: Response, message: string): Respons
   return errorResponse(res, 400, message);
 }
 
-/**
- * Handle an invalid ObjectId error.
- * @returns true if the error was an ObjectId/CastError
- */
+/** Returns true if the error was an ObjectId/CastError. */
 export function handleObjectIdError(err: unknown, res: Response, resourceName = "Resource"): boolean {
   const error = err as { kind?: string; name?: string };
   if (error?.kind === "ObjectId" || error?.name === "CastError") {

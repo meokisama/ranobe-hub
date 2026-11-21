@@ -18,12 +18,10 @@ interface EbookBody {
   notify?: boolean;
 }
 
-// Revalidate frontend (background, non-blocking)
 const invalidateEbookCache = (): void => {
   setImmediate(() => void revalidateFrontend("ebooks"));
 };
 
-// Get all ebooks (paginated)
 export const getAllEbooks = async (req: Request, res: Response) => {
   try {
     // page/limit already sanitized by validatePagination (.toInt())
@@ -50,7 +48,6 @@ export const getAllEbooks = async (req: Request, res: Response) => {
   }
 };
 
-// Get ebook by ID
 export const getEbookById = async (req: Request, res: Response) => {
   try {
     const ebook = await Ebook.findById(req.params.id).populate("publisher", "name");
@@ -66,10 +63,9 @@ export const getEbookById = async (req: Request, res: Response) => {
   }
 };
 
-// Create ebook
 export const createEbook = async (req: TypedRequest<EbookBody>, res: Response) => {
   const files = req.files as UploadedFiles;
-  // Multer writes files to disk before the handler runs — clean up if anything below fails
+  // Multer writes files to disk before the handler runs, so clean up if anything below fails
   const filesToCleanupOnError: string[] = [];
   if (files?.cover?.[0]) filesToCleanupOnError.push(files.cover[0].path);
   if (files?.ebook?.[0]) filesToCleanupOnError.push(files.ebook[0].path);
@@ -101,14 +97,12 @@ export const createEbook = async (req: TypedRequest<EbookBody>, res: Response) =
 
     const ebook = await newEbook.save();
 
-    // Save succeeded — keep the files
     filesToCleanupOnError.length = 0;
 
     const populatedEbook = await Ebook.findById(ebook._id).populate("publisher", "name");
 
     invalidateEbookCache();
 
-    // Notify subscribers (background, non-blocking)
     if (req.body.notify !== false) setImmediate(() => void sendNotification(name));
 
     res.json(populatedEbook);
@@ -121,10 +115,8 @@ export const createEbook = async (req: TypedRequest<EbookBody>, res: Response) =
   }
 };
 
-// Update ebook
 export const updateEbook = async (req: TypedRequest<EbookBody>, res: Response) => {
   const files = req.files as UploadedFiles;
-  // Newly uploaded files — clean up if downstream fails
   const newFilesToCleanupOnError: string[] = [];
   if (files?.cover?.[0]) newFilesToCleanupOnError.push(files.cover[0].path);
   if (files?.ebook?.[0]) newFilesToCleanupOnError.push(files.ebook[0].path);
@@ -169,7 +161,6 @@ export const updateEbook = async (req: TypedRequest<EbookBody>, res: Response) =
 
     const updatedEbook = await Ebook.findByIdAndUpdate(req.params.id, { $set: ebookFields }, { new: true }).populate("publisher", "name");
 
-    // DB update succeeded — keep new files, delete old ones
     newFilesToCleanupOnError.length = 0;
     await Promise.all(oldFilesToDelete.map((f) => deleteOldFile(f.filename, f.type, f.def)));
 
@@ -188,7 +179,6 @@ export const updateEbook = async (req: TypedRequest<EbookBody>, res: Response) =
   }
 };
 
-// Delete ebook
 export const deleteEbook = async (req: Request, res: Response) => {
   try {
     const ebook = await Ebook.findById(req.params.id);
@@ -196,7 +186,6 @@ export const deleteEbook = async (req: Request, res: Response) => {
       return notFoundResponse(res, "ebook");
     }
 
-    // Delete associated files
     const deletePromises: Promise<boolean>[] = [];
 
     if (ebook.coverImage !== "default-cover.jpg") {
