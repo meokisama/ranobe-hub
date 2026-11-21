@@ -3,7 +3,7 @@
 import { createContext, useContext, useMemo } from "react";
 
 interface AdminShellValue {
-  /** Opens the sidebar drawer. Mobile only — on lg+ the sidebar is always visible. */
+  /** Opens the sidebar drawer. Mobile only; on lg+ the sidebar is always visible. */
   openSidebar: () => void;
 }
 

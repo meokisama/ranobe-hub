@@ -23,7 +23,7 @@ export function Epilogue() {
             </>
           }
         >
-          Nhắn mình để yêu cầu tác phẩm khác, hoặc để lại email — mỗi khi có sách mới lên kệ, bạn sẽ là người biết đầu tiên.
+          Nhắn mình để yêu cầu tác phẩm khác, hoặc để lại email. Mỗi khi có sách mới lên kệ, bạn sẽ là người biết đầu tiên.
         </SectionHeading>
 
         <div className="mt-12 grid gap-10 lg:mt-20 lg:grid-cols-12 lg:gap-14">
@@ -118,7 +118,6 @@ function Postcard() {
             郵便はがき
           </p>
         </div>
-        {/* Stamp */}
         <div aria-hidden className="stamp grid h-[5.5rem] w-[4.5rem] shrink-0 rotate-3 place-items-center bg-shu text-paper sm:h-24 sm:w-20">
           <div className="text-center">
             <p lang="ja" className="font-mincho text-2xl font-extrabold leading-none">

@@ -39,7 +39,7 @@ const jetbrains = JetBrains_Mono({
   display: "swap",
 });
 
-const title = "Ranobe Hub — Thư viện Light Novel miễn phí";
+const title = "Ranobe Hub | Thư viện Light Novel miễn phí";
 const description = "Đọc Light Novel tiếng Nhật miễn phí ngay trên trình duyệt. Bộ sưu tập KonoRano và kho tài nguyên Light Novel.";
 
 export const metadata: Metadata = {

@@ -37,7 +37,6 @@ interface HeroProps {
   /** Newest arrivals, newest first. Shown on the ring. */
   books: Ebook[];
   total: number;
-  publisherCount: number;
   onOpen: (index: number) => void;
   /** Start the entrance. False while the splash still covers the page. */
   play: boolean;
@@ -45,7 +44,7 @@ interface HeroProps {
   onReady: () => void;
 }
 
-export function Hero({ books, total, publisherCount, onOpen, play, onReady }: HeroProps) {
+export function Hero({ books, total, onOpen, play, onReady }: HeroProps) {
   const controls = useRef<StageControls | null>(null);
   const [front, setFront] = useState(0);
   const [ready, setReady] = useState(false);
@@ -91,8 +90,7 @@ export function Hero({ books, total, publisherCount, onOpen, play, onReady }: He
       {/* Paper rises back up to meet the page below. */}
       <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 z-[2] h-40 bg-gradient-to-t from-paper to-transparent" />
 
-      {/* Copy */}
-      <div className="pointer-events-none relative z-[3] mx-auto flex w-full max-w-[100rem] flex-1 flex-col px-5 pt-28 sm:px-8 lg:px-14 lg:pt-36">
+      <div className="pointer-events-none relative z-[3] mx-auto flex w-full max-w-[100rem] flex-1 flex-col px-5 pt-28 sm:px-8 lg:px-14 lg:pt-[clamp(6.5rem,14svh,9rem)]">
         <motion.div initial="hidden" animate={play ? "show" : "hidden"} className="max-w-[46rem]">
           <motion.p
             variants={fadeUp}
@@ -108,7 +106,7 @@ export function Hero({ books, total, publisherCount, onOpen, play, onReady }: He
             <span>Cập nhật {formatDotDate(latest)}</span>
           </motion.p>
 
-          <h1 className="mt-6 font-display text-[clamp(4.6rem,13.2vw,13.5rem)] leading-[0.8] tracking-[-0.045em] text-sumi mix-blend-multiply lg:mt-8">
+          <h1 className="mt-6 font-display text-[clamp(4.6rem,13.2vw,13.5rem)] leading-[0.8] tracking-[-0.045em] text-sumi mix-blend-multiply lg:mt-6 lg:text-[clamp(4.6rem,min(13.2vw,18svh),13.5rem)]">
             <span className="block overflow-hidden pb-[0.08em] pt-[0.06em]">
               <motion.span variants={lineUp} custom={0} className="block font-light italic">
                 Ranobe
@@ -121,7 +119,7 @@ export function Hero({ books, total, publisherCount, onOpen, play, onReady }: He
             </span>
           </h1>
 
-          <motion.p variants={fadeUp} custom={1} className="mt-6 max-w-[31rem] text-[15px] font-light leading-[1.75] text-sumi-soft sm:text-base lg:mt-9">
+          <motion.p variants={fadeUp} custom={1} className="mt-6 max-w-[31rem] text-[15px] font-light leading-[1.75] text-sumi-soft sm:text-base lg:mt-7">
             Kệ sách nhỏ nơi mình lưu trữ và chia sẻ light novel tiếng Nhật. Chọn một cuốn, mở ra và đọc ngay trên trình duyệt cùng{" "}
             <Link href="/aozora" className="pointer-events-auto font-normal text-sumi underline decoration-shu/60 decoration-1 underline-offset-4 hover:decoration-shu">
               Aozora
@@ -146,81 +144,71 @@ export function Hero({ books, total, publisherCount, onOpen, play, onReady }: He
           </motion.div>
         </motion.div>
 
-        {/* Bottom rail */}
-        <div className="mt-auto flex items-end justify-between gap-6 pb-7 pt-[19rem] lg:pb-10 lg:pt-10">
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: play ? 1 : 0 }}
-            transition={{ duration: 1.2, delay: 1.3 }}
-            className="hidden items-center gap-4 font-label text-[10px] uppercase tracking-[0.3em] text-sumi-mute lg:flex"
-          >
-            <span className="scroll-cue relative block h-14 w-px overflow-hidden bg-sumi/15" />
-            <span>
-              {publisherCount} nhà xuất bản
-              <br />
-              {total} đầu sách
-            </span>
-          </motion.div>
-
+        <div className="mt-auto pb-7 pt-[19rem] lg:pb-9 lg:pt-8">
           {current && (
             <motion.div
               initial={{ opacity: 0, y: 16 }}
               animate={play ? { opacity: 1, y: 0 } : { opacity: 0, y: 16 }}
               transition={{ duration: 1, ease: EASE, delay: 1.1 }}
-              className="pointer-events-auto w-full border-t border-sumi/80 pt-4 lg:w-[27rem]"
+              className="pointer-events-auto flex w-full border-t border-sumi/80 pt-4 lg:max-w-[37rem] lg:gap-5 lg:border-t-0 lg:pt-0"
             >
-              <div className="flex items-center justify-between font-label text-[10px] uppercase tracking-[0.28em] text-sumi-mute">
-                <span>
-                  <span className="mr-2 font-mincho text-xs tracking-[0.2em] text-shu">新着</span>
-                  Mới lên kệ
-                </span>
-                <span className="tabular-nums text-sumi">
-                  {String(front + 1).padStart(2, "0")}
-                  <span className="mx-1.5 text-sumi-mute">/</span>
-                  {String(books.length).padStart(2, "0")}
-                </span>
-              </div>
+              <span aria-hidden className="scroll-cue relative hidden w-px shrink-0 overflow-hidden bg-sumi/15 lg:block" />
 
-              <div className="mt-3 flex items-end justify-between gap-4">
-                <div className="min-w-0 flex-1">
-                  <AnimatePresence mode="wait" initial={false}>
-                    <motion.div
-                      key={current._id}
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -8 }}
-                      transition={{ duration: 0.28, ease: "easeOut" }}
-                    >
-                      <p lang="ja" className="line-clamp-2 min-h-[3.1em] font-mincho text-[17px] font-bold leading-[1.55] text-sumi">
-                        {current.name}
-                      </p>
-                      <p lang="ja" className="mt-1 truncate text-xs text-sumi-soft">
-                        {current.author}
-                        <span className="mx-2 text-sumi-mute">/</span>
-                        {current.publisher?.name}
-                      </p>
-                    </motion.div>
-                  </AnimatePresence>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-4 font-label text-[10px] uppercase tracking-[0.28em] text-sumi-mute">
+                  <span className="whitespace-nowrap">
+                    <span className="mr-2 font-mincho text-xs tracking-[0.2em] text-shu">新着</span>
+                    Mới lên kệ
+                  </span>
+                  <span className="h-px flex-1 bg-sumi/20" />
+                  <span className="whitespace-nowrap tabular-nums text-sumi">
+                    {String(front + 1).padStart(2, "0")}
+                    <span className="mx-1.5 text-sumi-mute">/</span>
+                    {String(books.length).padStart(2, "0")}
+                  </span>
                 </div>
 
-                <div className="flex shrink-0 items-center gap-1.5">
-                  {ready && books.length > 1 && (
-                    <>
-                      <button type="button" aria-label="Cuốn trước" onClick={() => controls.current?.step(-1)} className="round-btn">
-                        <ArrowLeft className="size-4" strokeWidth={1.5} />
-                      </button>
-                      <button type="button" aria-label="Cuốn sau" onClick={() => controls.current?.step(1)} className="round-btn">
-                        <ArrowRight className="size-4" strokeWidth={1.5} />
-                      </button>
-                    </>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => onOpen(Math.min(front, books.length - 1))}
-                    className="ml-1 inline-flex h-10 items-center rounded-full bg-shu px-5 text-[13px] font-medium text-paper transition-colors hover:bg-sumi"
-                  >
-                    Mở sách
-                  </button>
+                <div className="mt-3 flex flex-col gap-4 sm:flex-row sm:items-end sm:gap-6">
+                  <div className="min-w-0 flex-1">
+                    <AnimatePresence mode="wait" initial={false}>
+                      <motion.div
+                        key={current._id}
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -8 }}
+                        transition={{ duration: 0.28, ease: "easeOut" }}
+                      >
+                        <p lang="ja" className="line-clamp-2 min-h-[3.1em] font-mincho text-[17px] font-bold leading-[1.55] text-sumi">
+                          {current.name}
+                        </p>
+                        <p lang="ja" className="mt-1 truncate text-xs text-sumi-soft">
+                          {current.author}
+                          <span className="mx-2 text-sumi-mute">/</span>
+                          {current.publisher?.name}
+                        </p>
+                      </motion.div>
+                    </AnimatePresence>
+                  </div>
+
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => onOpen(Math.min(front, books.length - 1))}
+                      className="mr-1 inline-flex h-10 items-center rounded-full bg-shu px-5 text-[13px] font-medium text-paper transition-colors hover:bg-sumi"
+                    >
+                      Mở sách
+                    </button>
+                    {ready && books.length > 1 && (
+                      <>
+                        <button type="button" aria-label="Cuốn trước" onClick={() => controls.current?.step(-1)} className="round-btn">
+                          <ArrowLeft className="size-4" strokeWidth={1.5} />
+                        </button>
+                        <button type="button" aria-label="Cuốn sau" onClick={() => controls.current?.step(1)} className="round-btn">
+                          <ArrowRight className="size-4" strokeWidth={1.5} />
+                        </button>
+                      </>
+                    )}
+                  </div>
                 </div>
               </div>
             </motion.div>
@@ -228,7 +216,6 @@ export function Hero({ books, total, publisherCount, onOpen, play, onReady }: He
         </div>
       </div>
 
-      {/* Tategaki margin note */}
       <motion.p
         initial={{ opacity: 0 }}
         animate={{ opacity: play ? 1 : 0 }}

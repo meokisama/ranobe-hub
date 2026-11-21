@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowDown, Search, X } from "lucide-react";
+import { ArrowDown, ChevronDown, Search, X } from "lucide-react";
 import type { Ebook } from "@/lib/types";
 import { useFuzzySearch, type FuzzyKey } from "@/lib/fuzzy-search";
 import { kanjiNumber } from "@/lib/site";
@@ -42,7 +42,9 @@ export function Library({ ebooks, onOpen }: LibraryProps) {
   const [publisher, setPublisher] = useState("all");
   const [sort, setSort] = useState<SortKey>("added");
   const [shown, setShown] = useState(BATCH);
+  const [menu, setMenu] = useState<"publisher" | "sort" | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
+  const barRef = useRef<HTMLDivElement>(null);
 
   // Accession numbers: oldest upload is № 001.
   const numbers = useMemo(() => {
@@ -87,6 +89,22 @@ export function Library({ ebooks, onOpen }: LibraryProps) {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
+  useEffect(() => {
+    if (!menu) return;
+    const onPointer = (event: PointerEvent) => {
+      if (!barRef.current?.contains(event.target as Node)) setMenu(null);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMenu(null);
+    };
+    window.addEventListener("pointerdown", onPointer);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("pointerdown", onPointer);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [menu]);
+
   const byPublisher = useMemo(() => (publisher === "all" ? ebooks : ebooks.filter((b) => b.publisher?._id === publisher)), [ebooks, publisher]);
   const matched = useFuzzySearch(byPublisher, query, SEARCH_KEYS, 0.35);
 
@@ -108,11 +126,13 @@ export function Library({ ebooks, onOpen }: LibraryProps) {
   const choosePublisher = (id: string) => {
     setPublisher(id);
     setShown(BATCH);
+    setMenu(null);
   };
 
   const chooseSort = (key: SortKey) => {
     setSort(key);
     setShown(BATCH);
+    setMenu(null);
   };
 
   const reset = () => {
@@ -140,24 +160,23 @@ export function Library({ ebooks, onOpen }: LibraryProps) {
           label="Thư viện"
           title={
             <>
-              Tủ sách <em className="font-light italic">chia sẻ</em>
+              Tủ <em className="font-light italic">sách</em>
             </>
           }
         >
           <span lang="ja" className="font-mincho font-bold text-sumi">
             {kanjiNumber(ebooks.length)}冊
-          </span>{" "}
-          — {ebooks.length} cuốn light novel bản gốc tiếng Nhật từ {publishers.length} nhà xuất bản. Nhấn vào bìa để xem chi tiết, hoặc bấm{" "}
+          </span>
+          : {ebooks.length} cuốn light novel bản gốc tiếng Nhật từ {publishers.length} nhà xuất bản. Nhấn vào bìa để xem chi tiết, hoặc bấm{" "}
           <span lang="ja" className="font-mincho font-bold text-sumi">
             読む
           </span>{" "}
           để đọc ngay.
         </SectionHeading>
 
-        {/* Toolbar */}
-        <div className="sticky top-14 z-20 -mx-5 mt-10 border-b border-sumi/15 bg-paper/88 px-5 pb-3 pt-4 backdrop-blur-md sm:-mx-8 sm:px-8 lg:top-16 lg:-mx-14 lg:mt-14 lg:px-14">
-          <div className="flex flex-col gap-3 md:flex-row md:items-center md:gap-8">
-            <label className="group relative flex h-11 flex-1 items-center gap-3 border-b border-sumi/30 transition-colors focus-within:border-sumi">
+        <div className="sticky top-14 z-20 -mx-5 mt-10 border-y border-sumi/15 bg-paper/88 px-5 backdrop-blur-md sm:-mx-8 sm:px-8 lg:top-16 lg:-mx-14 lg:mt-14 lg:px-14">
+          <div ref={barRef} className="relative flex flex-col md:h-14 md:flex-row md:items-stretch">
+            <label className="group flex h-12 min-w-0 flex-1 items-center gap-3 md:h-auto md:pr-5">
               <Search className="size-4 shrink-0 text-sumi-mute transition-colors group-focus-within:text-shu" strokeWidth={1.75} />
               <input
                 ref={searchRef}
@@ -165,7 +184,7 @@ export function Library({ ebooks, onOpen }: LibraryProps) {
                 onChange={(e) => setRawQuery(e.target.value)}
                 placeholder="Tìm theo tên sách, tác giả, họa sĩ…"
                 aria-label="Tìm kiếm sách"
-                className="h-full w-full min-w-0 bg-transparent text-[15px] text-sumi outline-none placeholder:font-light placeholder:text-sumi-mute"
+                className="h-full w-full min-w-0 bg-transparent text-base text-sumi outline-none placeholder:font-light placeholder:text-sumi-mute md:text-[15px]"
               />
               {rawQuery ? (
                 <button type="button" onClick={() => setRawQuery("")} aria-label="Xóa tìm kiếm" className="grid size-7 place-items-center rounded-full text-sumi-mute hover:bg-sumi/10 hover:text-sumi">
@@ -176,31 +195,47 @@ export function Library({ ebooks, onOpen }: LibraryProps) {
               )}
             </label>
 
-            <div role="radiogroup" aria-label="Sắp xếp" className="flex shrink-0 items-center gap-1 font-label text-[10.5px] uppercase tracking-[0.16em]">
-              {SORTS.map((option) => (
-                <button
-                  key={option.key}
-                  type="button"
-                  role="radio"
-                  aria-checked={sort === option.key}
-                  onClick={() => chooseSort(option.key)}
-                  className={`h-8 rounded-full px-3.5 transition-colors ${sort === option.key ? "bg-sumi text-paper" : "text-sumi-soft hover:bg-sumi/8 hover:text-sumi"}`}
-                >
-                  {option.label}
-                </button>
-              ))}
+            <div className="flex h-12 items-stretch border-t border-sumi/10 md:h-auto md:border-t-0">
+              <MenuButton
+                label="Nhà xuất bản"
+                value={publishers.find((p) => p.id === publisher)?.name ?? "Tất cả"}
+                active={publisher !== "all"}
+                open={menu === "publisher"}
+                onClick={() => setMenu(menu === "publisher" ? null : "publisher")}
+              />
+              <MenuButton
+                label="Sắp xếp"
+                value={SORTS.find((s) => s.key === sort)?.label ?? ""}
+                open={menu === "sort"}
+                onClick={() => setMenu(menu === "sort" ? null : "sort")}
+              />
             </div>
-          </div>
 
-          <div className="no-scrollbar -mx-5 mt-3 flex gap-1.5 overflow-x-auto px-5 sm:-mx-8 sm:px-8 lg:mx-0 lg:flex-wrap lg:px-0">
-            <PublisherChip label="Tất cả" count={ebooks.length} active={publisher === "all"} onClick={() => choosePublisher("all")} />
-            {publishers.map((p) => (
-              <PublisherChip key={p.id} label={p.name} count={p.count} active={publisher === p.id} onClick={() => choosePublisher(p.id)} />
-            ))}
+            {menu && (
+              <div
+                className={`absolute right-0 top-full z-10 mt-2 max-h-[min(24rem,55svh)] w-full overflow-y-auto overscroll-contain rounded-md border border-sumi/15 bg-paper p-2 shadow-[0_24px_48px_-24px_rgba(23,19,15,0.45)] ${
+                  menu === "publisher" ? "md:w-[36rem]" : "md:w-52"
+                }`}
+              >
+                {menu === "publisher" ? (
+                  <ul className="grid grid-cols-2 gap-x-2 sm:grid-cols-3">
+                    <MenuItem label="Tất cả" count={ebooks.length} selected={publisher === "all"} onClick={() => choosePublisher("all")} />
+                    {publishers.map((p) => (
+                      <MenuItem key={p.id} label={p.name} count={p.count} selected={publisher === p.id} onClick={() => choosePublisher(p.id)} />
+                    ))}
+                  </ul>
+                ) : (
+                  <ul>
+                    {SORTS.map((option) => (
+                      <MenuItem key={option.key} label={option.label} selected={sort === option.key} onClick={() => chooseSort(option.key)} />
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
           </div>
         </div>
 
-        {/* Result line */}
         <div className="mt-6 flex items-baseline justify-between font-label text-[10.5px] uppercase tracking-[0.2em] text-sumi-mute" aria-live="polite">
           <span>
             <span className="text-sm tabular-nums text-sumi">{results.length}</span> cuốn
@@ -254,18 +289,41 @@ export function Library({ ebooks, onOpen }: LibraryProps) {
   );
 }
 
-function PublisherChip({ label, count, active, onClick }: { label: string; count: number; active: boolean; onClick: () => void }) {
+function MenuButton({ label, value, active = false, open, onClick }: { label: string; value: string; active?: boolean; open: boolean; onClick: () => void }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      aria-pressed={active}
-      className={`inline-flex h-8 shrink-0 items-center gap-2 rounded-full border px-3.5 text-[13px] transition-colors ${
-        active ? "border-shu bg-shu text-paper" : "border-sumi/20 text-sumi-soft hover:border-sumi hover:text-sumi"
+      aria-expanded={open}
+      aria-haspopup="true"
+      className={`flex min-w-0 flex-1 items-center justify-between gap-4 border-l border-sumi/15 px-4 text-left transition-colors first:border-l-0 first:pl-0 last:pr-0 md:w-52 md:flex-none md:px-5 md:first:border-l md:first:pl-5 md:last:pr-5 ${
+        open ? "md:bg-sumi/6" : "md:hover:bg-sumi/4"
       }`}
     >
-      {label}
-      <span className={`font-label text-[10px] tabular-nums ${active ? "text-paper/80" : "text-sumi-mute"}`}>{count}</span>
+      <span className="min-w-0">
+        <span className="block font-label text-[9.5px] uppercase tracking-[0.2em] text-sumi-mute">{label}</span>
+        <span className={`mt-0.5 block truncate text-[13px] ${active ? "text-shu" : "text-sumi"}`}>{value}</span>
+      </span>
+      <ChevronDown className={`size-3.5 shrink-0 text-sumi-mute transition-transform ${open ? "rotate-180" : ""}`} strokeWidth={1.75} />
     </button>
+  );
+}
+
+function MenuItem({ label, count, selected, onClick }: { label: string; count?: number; selected: boolean; onClick: () => void }) {
+  return (
+    <li className="min-w-0">
+      <button
+        type="button"
+        onClick={onClick}
+        aria-pressed={selected}
+        className={`flex h-9 w-full items-center gap-2.5 rounded px-2.5 text-left text-[13px] transition-colors hover:bg-sumi/6 ${
+          selected ? "font-medium text-sumi" : "text-sumi-soft hover:text-sumi"
+        }`}
+      >
+        <span className={`size-1.5 shrink-0 rounded-full ${selected ? "bg-shu" : "bg-transparent"}`} />
+        <span className="min-w-0 flex-1 truncate">{label}</span>
+        {count !== undefined && <span className="font-label text-[10px] tabular-nums text-sumi-mute">{count}</span>}
+      </button>
+    </li>
   );
 }

@@ -5,7 +5,6 @@ export const api = axios.create({
   baseURL: (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001") + "/api",
 });
 
-// Attach the admin token to outgoing request headers
 api.interceptors.request.use((config) => {
   const token = getAdminToken();
   if (token) {

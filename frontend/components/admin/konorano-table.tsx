@@ -87,7 +87,7 @@ export function KonoranoTable({ konoranos, onEdit, onDeleteSuccess }: KonoranoTa
 
   return (
     <div className="space-y-4">
-      {/* Nothing to filter through yet — the toolbar would just be noise. */}
+      {/* Nothing to filter through yet, so the toolbar would just be noise. */}
       {konoranos.length > 0 && (
         <ContentFilters contentType="konorano" onSearch={setSearchQuery} onSort={setSortOrder} onFilterChange={() => setCurrentPage(1)} />
       )}

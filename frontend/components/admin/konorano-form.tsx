@@ -70,9 +70,7 @@ export function KonoranoForm({ konorano, onSuccess, onCancel }: KonoranoFormProp
     const file = e.target.files[0];
     setKonoranoFile(file);
 
-    // Auto-fill title/date/cover from the EPUB so the admin doesn't retype them.
-    // Runs entirely in the browser; PDFs and unreadable EPUBs just fall through to
-    // manual entry.
+    // Auto-fill title/date/cover from the EPUB. PDFs and unreadable EPUBs fall through to manual entry.
     if (!file.name.toLowerCase().endsWith(".epub")) return;
     try {
       setIsParsing(true);
@@ -103,7 +101,6 @@ export function KonoranoForm({ konorano, onSuccess, onCancel }: KonoranoFormProp
     try {
       setIsSubmitting(true);
 
-      // Require both cover and file when creating
       if (!konorano && (!coverFile || !konoranoFile)) {
         toast.error("Lỗi", {
           description: "Vui lòng upload cả ảnh bìa và file sách",

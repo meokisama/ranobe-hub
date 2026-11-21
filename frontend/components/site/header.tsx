@@ -52,7 +52,7 @@ export function SiteHeader() {
         }`}
       >
         <div className="mx-auto flex h-14 max-w-[100rem] items-center justify-between px-5 sm:px-8 lg:h-16 lg:px-14">
-          <Link href="/" onClick={() => setOpen(false)} className="group flex items-center gap-2.5" aria-label="Ranobe Hub — trang chủ">
+          <Link href="/" onClick={() => setOpen(false)} className="group flex items-center gap-2.5" aria-label="Ranobe Hub, trang chủ">
             <Image src="/header-icon.png" alt="" width={64} height={58} priority className="h-8 w-auto transition-transform duration-700 group-hover:-rotate-6" />
             <span className="font-display text-[1.35rem] leading-none tracking-[-0.03em] text-sumi">
               <span className="font-light italic">Ranobe</span> <span className="font-semibold">Hub</span>

@@ -29,7 +29,6 @@ export function AdminSidebar({ open, onClose }: AdminSidebarProps) {
 
   return (
     <>
-      {/* Mobile overlay */}
       <div
         className={cn("fixed inset-0 z-40 bg-sumi/60 transition-opacity lg:hidden", open ? "opacity-100" : "pointer-events-none opacity-0")}
         onClick={onClose}
@@ -41,7 +40,6 @@ export function AdminSidebar({ open, onClose }: AdminSidebarProps) {
           open ? "translate-x-0" : "-translate-x-full",
         )}
       >
-        {/* Brand */}
         <div className="flex h-16 items-center justify-between border-b px-5">
           <Link href="/admin" className="flex items-center gap-2.5" onClick={onClose}>
             <Image src="/header-icon.png" alt="" width={64} height={58} priority className="h-8 w-auto" />
@@ -59,7 +57,6 @@ export function AdminSidebar({ open, onClose }: AdminSidebarProps) {
           </button>
         </div>
 
-        {/* Nav */}
         <nav className="flex-1 overflow-y-auto px-3 py-6">
           <p className="px-3 pb-3 font-label text-[10px] uppercase tracking-[0.26em] text-muted-foreground">Quản trị nội dung</p>
           <ul className="space-y-1">
@@ -98,7 +95,6 @@ export function AdminSidebar({ open, onClose }: AdminSidebarProps) {
           </ul>
         </nav>
 
-        {/* Footer */}
         <div className="space-y-1 border-t p-3 text-sm">
           <Link
             href="/"

@@ -134,30 +134,26 @@
   }
 }
 
-/* width */
 ::-webkit-scrollbar {
   width: 4px;
   height: 4px;
 }
 
-/* Track */
 ::-webkit-scrollbar-track {
   background: transparent;
 }
 
-/* Handle */
 ::-webkit-scrollbar-thumb {
   background: #888;
   border-radius: 5px;
 }
 
-/* Handle on hover */
 ::-webkit-scrollbar-thumb:hover {
   background: #555;
 }
 
 /* ==========================================================================
-   Public site — paper, sumi ink and one vermilion seal.
+   Public site: paper, sumi ink and one vermilion seal.
    Everything below is scoped to .site (or classes only the public pages use),
    so the admin keeps its neutral theme.
    ========================================================================== */

@@ -396,7 +396,7 @@ export default function HeroStage({ books, controlsRef, onFront, onSelect, onRea
       return entry;
     });
 
-    // Don't hold the intro hostage to a slow image.
+    // A slow image must not delay the intro.
     const readyTimer = window.setTimeout(markReady, 1600);
 
     // ---- Layout ----

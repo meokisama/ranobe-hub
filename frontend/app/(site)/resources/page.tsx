@@ -4,7 +4,7 @@ import { SectionHeading } from "@/components/site/section-heading";
 import { fetchList } from "@/lib/server-fetch";
 import type { Hako } from "@/lib/types";
 
-const title = "Tài nguyên — Kho lưu trữ Hako";
+const title = "Tài nguyên | Kho lưu trữ Hako";
 const description = "Tổng hợp tài nguyên Light Novel miễn phí: EPUB và PDF của các bộ truyện cộng đồng đăng tải trên CLN Hako.";
 
 export const metadata: Metadata = {

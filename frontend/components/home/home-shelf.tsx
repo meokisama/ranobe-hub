@@ -33,7 +33,6 @@ export function HomeShelf({ ebooks }: { ebooks: Ebook[] }) {
         .slice(0, RING_SIZE),
     [ebooks],
   );
-  const publisherCount = useMemo(() => new Set(ebooks.map((b) => b.publisher?._id).filter(Boolean)).size, [ebooks]);
 
   const openFromRing = useCallback((index: number) => setSelection({ list: newest, index }), [newest]);
   const openFromLibrary = useCallback((list: Ebook[], id: string) => {
@@ -54,7 +53,7 @@ export function HomeShelf({ ebooks }: { ebooks: Ebook[] }) {
   return (
     <>
       <Splash ready={heroReady} onLift={lift} />
-      <Hero books={newest} total={ebooks.length} publisherCount={publisherCount} onOpen={openFromRing} play={splashSkipped || lifted} onReady={markReady} />
+      <Hero books={newest} total={ebooks.length} onOpen={openFromRing} play={splashSkipped || lifted} onReady={markReady} />
       <Library ebooks={ebooks} onOpen={openFromLibrary} />
       <AnimatePresence>
         {selection && book && <BookDetail key="detail" book={book} position={selection.index + 1} total={selection.list.length} onClose={close} onStep={step} />}

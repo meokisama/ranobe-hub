@@ -127,7 +127,6 @@ export function HakoArchive({ items: initialItems }: { items: Hako[] }) {
 
   return (
     <section className="bg-paper pb-28 lg:pb-40">
-      {/* Toolbar */}
       <div className="sticky top-14 z-20 border-b border-sumi/15 bg-paper/88 backdrop-blur-md lg:top-16">
         <div className="mx-auto flex max-w-[100rem] flex-col gap-3 px-5 py-4 sm:px-8 md:flex-row md:items-center md:gap-8 lg:px-14">
           <label className="group relative flex h-11 flex-1 items-center gap-3 border-b border-sumi/30 transition-colors focus-within:border-sumi">
@@ -170,7 +169,6 @@ export function HakoArchive({ items: initialItems }: { items: Hako[] }) {
       </div>
 
       <div ref={topRef} className="mx-auto max-w-[100rem] px-5 pt-7 sm:px-8 lg:px-14">
-        {/* Result line */}
         <div className="flex items-baseline justify-between font-label text-[10.5px] uppercase tracking-[0.2em] text-sumi-mute" aria-live="polite">
           <span>
             <span className="text-sm tabular-nums text-sumi">{sorted.length.toLocaleString("vi-VN")}</span> kết quả
@@ -183,7 +181,6 @@ export function HakoArchive({ items: initialItems }: { items: Hako[] }) {
           )}
         </div>
 
-        {/* Column heads */}
         <div className={`mt-5 hidden items-center gap-x-6 border-b border-sumi pb-3 font-label text-[10px] uppercase tracking-[0.22em] text-sumi-mute lg:grid ${COLUMNS}`}>
           <span>№</span>
           <SortHead label="Tên truyện" active={sortKey === "name"} dir={sortDir} onClick={() => handleSort("name")} />
@@ -193,7 +190,6 @@ export function HakoArchive({ items: initialItems }: { items: Hako[] }) {
           <span className="text-right">Tệp</span>
         </div>
 
-        {/* Mobile sort */}
         <div className="no-scrollbar -mx-5 mt-4 flex gap-1.5 overflow-x-auto border-b border-sumi px-5 pb-3 sm:-mx-8 sm:px-8 lg:hidden">
           {(
             [
@@ -246,10 +242,10 @@ export function HakoArchive({ items: initialItems }: { items: Hako[] }) {
                 </div>
 
                 <span className="hidden truncate text-sm font-light text-sumi-soft lg:block" title={h.uploader || undefined}>
-                  {h.uploader || "—"}
+                  {h.uploader || "-"}
                 </span>
                 <span className="hidden truncate text-sm font-light text-sumi-soft lg:block" title={h.translator || undefined}>
-                  {h.translator || "—"}
+                  {h.translator || "-"}
                 </span>
                 <span className="hidden font-label text-xs tabular-nums text-sumi-mute lg:block">{formatDotDate(h.lastUpdated)}</span>
 

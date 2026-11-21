@@ -44,7 +44,6 @@ export function AozoraLanding() {
           <SkyCanvas />
         </div>
 
-        {/* Giant watermark */}
         <motion.span
           aria-hidden
           lang="ja"
@@ -56,7 +55,6 @@ export function AozoraLanding() {
           青空
         </motion.span>
 
-        {/* Top bar */}
         <div className="flex items-center justify-between px-5 pt-5 sm:px-8 lg:px-14 lg:pt-8">
           <Link href="/" className="group inline-flex h-10 items-center gap-2 rounded-full bg-white/55 pl-3 pr-4 text-sm font-medium backdrop-blur-md transition-colors hover:bg-white">
             <ArrowLeft className="size-4 transition-transform duration-300 group-hover:-translate-x-0.5" strokeWidth={1.75} />
@@ -73,7 +71,6 @@ export function AozoraLanding() {
           </a>
         </div>
 
-        {/* Tategaki tagline */}
         <motion.p
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}

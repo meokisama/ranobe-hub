@@ -88,7 +88,6 @@ export function BookDetail({ book, position, total, onClose, onStep }: BookDetai
         transition={{ duration: 0.6, ease: EASE }}
         className="relative grid max-h-[94svh] w-full max-w-[68rem] overflow-y-auto rounded-t-[1.25rem] bg-paper shadow-[0_40px_120px_-30px_rgba(0,0,0,0.7)] sm:rounded-[4px] md:grid-cols-[minmax(0,0.92fr)_minmax(0,1fr)] md:overflow-hidden"
       >
-        {/* Stage */}
         <div
           className="detail-stage relative flex min-h-[19rem] items-center justify-center overflow-hidden px-8 py-10 md:min-h-[36rem] md:py-14"
           onPointerMove={onPointerMove}
@@ -128,7 +127,6 @@ export function BookDetail({ book, position, total, onClose, onStep }: BookDetai
           </AnimatePresence>
         </div>
 
-        {/* Colophon */}
         <div className="relative flex flex-col px-6 pb-7 pt-6 sm:px-9 md:px-11 md:pb-10 md:pt-12">
           <AnimatePresence mode="wait" initial={false}>
             <motion.div

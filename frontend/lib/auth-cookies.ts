@@ -1,9 +1,5 @@
-/**
- * Admin auth cookie access.
- *
- * Kept out of component files on purpose: `document.cookie` writes and `Date.now()`
- * are side effects that React's lint rules (rightly) reject inside components.
- */
+// Kept out of component files: `document.cookie` writes and `Date.now()` are side effects
+// that React's lint rules reject inside components.
 
 const TOKEN = "adminToken";
 const EXPIRES = "adminTokenExpires";

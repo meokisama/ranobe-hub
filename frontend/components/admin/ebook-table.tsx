@@ -100,7 +100,7 @@ export function EbookTable({ ebooks, onEdit, onDeleteSuccess }: EbookTableProps)
 
   return (
     <>
-      {/* Nothing to filter through yet — the toolbar would just be noise. */}
+      {/* Nothing to filter through yet, so the toolbar would just be noise. */}
       {ebooks.length > 0 && (
         <div ref={filterRef}>
           <ContentFilters

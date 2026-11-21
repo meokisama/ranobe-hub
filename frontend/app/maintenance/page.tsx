@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Notice } from "@/components/site/notice";
 
 export const metadata: Metadata = {
-  title: "Đang bảo trì — Ranobe Hub",
+  title: "Đang bảo trì | Ranobe Hub",
   robots: { index: false },
 };
 

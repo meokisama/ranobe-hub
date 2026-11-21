@@ -93,9 +93,7 @@ export function EbookForm({ ebook, onSuccess, onCancel }: EbookFormProps) {
     const file = e.target.files[0];
     setEbookFile(file);
 
-    // Auto-fill title/author/cover from the EPUB so the admin doesn't retype them.
-    // Runs entirely in the browser; PDFs and unreadable EPUBs just fall through to
-    // manual entry.
+    // Auto-fill title/author/cover from the EPUB. PDFs and unreadable EPUBs fall through to manual entry.
     if (!file.name.toLowerCase().endsWith(".epub")) return;
     try {
       setIsParsing(true);
@@ -126,7 +124,6 @@ export function EbookForm({ ebook, onSuccess, onCancel }: EbookFormProps) {
     try {
       setIsSubmitting(true);
 
-      // Require a file when creating a new ebook
       if (!ebook && !ebookFile) {
         toast.error("Lỗi", {
           description: "Vui lòng tải lên file ebook",

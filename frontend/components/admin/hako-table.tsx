@@ -87,7 +87,7 @@ export function HakoTable({ hakos, onEdit, onDeleteSuccess }: HakoTableProps) {
 
   return (
     <div className="space-y-4">
-      {/* Nothing to filter through yet — the toolbar would just be noise. */}
+      {/* Nothing to filter through yet, so the toolbar would just be noise. */}
       {hakos.length > 0 && (
         <ContentFilters contentType="hako" onSearch={setSearchQuery} onSort={setSortOrder} onFilterChange={() => setCurrentPage(1)} />
       )}
@@ -120,13 +120,13 @@ export function HakoTable({ hakos, onEdit, onDeleteSuccess }: HakoTableProps) {
                     : null;
                 return (
                   <TableRow key={hako._id}>
-                    <TableCell className="font-label text-[11px] text-muted-foreground tabular-nums">{hako.hakoId ?? "—"}</TableCell>
+                    <TableCell className="font-label text-[11px] text-muted-foreground tabular-nums">{hako.hakoId ?? "-"}</TableCell>
                     <TableCell className="min-w-[260px] max-w-[420px] whitespace-normal break-words text-[15px] font-medium leading-snug transition-colors group-hover:text-shu">{hako.name}</TableCell>
                     <TableCell className="w-[160px] max-w-[160px] truncate text-sm text-muted-foreground" title={hako.uploader || undefined}>
-                      {hako.uploader || "—"}
+                      {hako.uploader || "-"}
                     </TableCell>
                     <TableCell className="w-[160px] max-w-[160px] truncate text-sm text-muted-foreground" title={hako.translator || undefined}>
-                      {hako.translator || "—"}
+                      {hako.translator || "-"}
                     </TableCell>
                     <TableCell className="text-center font-label text-xs tabular-nums text-muted-foreground">{formatDateVi(hako.lastUpdated)}</TableCell>
                     <TableCell>
@@ -153,7 +153,7 @@ export function HakoTable({ hakos, onEdit, onDeleteSuccess }: HakoTableProps) {
                             PDF
                           </Link>
                         ) : null}
-                        {!hako.epub && !hako.pdf ? <span className="text-xs text-muted-foreground">—</span> : null}
+                        {!hako.epub && !hako.pdf ? <span className="text-xs text-muted-foreground">-</span> : null}
                       </div>
                     </TableCell>
                     <TableCell className="text-end">

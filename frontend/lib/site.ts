@@ -59,7 +59,7 @@ export function kanjiNumber(n: number): string {
 const DOT_DATE = new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" });
 
 /** ISO → "24.10.2026". Returns `fallback` for missing or unparseable input. */
-export function formatDotDate(value: string | null | undefined, fallback = "—"): string {
+export function formatDotDate(value: string | null | undefined, fallback = "-"): string {
   if (!value) return fallback;
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? fallback : DOT_DATE.format(date).replace(/\//g, ".");

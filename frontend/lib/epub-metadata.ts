@@ -1,10 +1,4 @@
-/**
- * Client-side EPUB metadata extraction for the admin upload form.
- *
- * Ported (trimmed) from aozora-web's `src/lib/epub/` — reads only the few entries
- * needed (container.xml → OPF → cover image) to auto-fill title / author / cover,
- * so the admin doesn't retype them. Runs entirely in the browser; no backend work.
- */
+// Client-side EPUB metadata for the admin upload form, trimmed from aozora-web's `src/lib/epub/`.
 
 import { BlobReader, BlobWriter, TextWriter, ZipReader, configure, type Entry } from "@zip.js/zip.js";
 import { XMLParser } from "fast-xml-parser";
@@ -127,7 +121,7 @@ function resolveCoverHref(manifestItems: XmlNode[], metadata: XmlNode | undefine
 interface EpubMetadata {
   title: string;
   author: string;
-  /** Second dc:creator — light novels list the illustrator there. */
+  /** Second dc:creator; light novels list the illustrator there. */
   illustrator: string;
   /** dc:date, raw string as authored (may be a full ISO timestamp or just a year). */
   date: string;
@@ -200,7 +194,7 @@ async function resizeCoverToFile(
   const rawFile = () => new File([bytes], filename, { type: mime || "image/jpeg" });
   try {
     const bitmap = await createImageBitmap(new Blob([bytes], { type: mime || "image/jpeg" }));
-    const scale = Math.min(1, maxWidth / bitmap.width); // never upscale
+    const scale = Math.min(1, maxWidth / bitmap.width);
     const w = Math.max(1, Math.round(bitmap.width * scale));
     const h = Math.max(1, Math.round(bitmap.height * scale));
     const canvas = document.createElement("canvas");

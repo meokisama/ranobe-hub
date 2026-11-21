@@ -69,7 +69,7 @@ export function PublisherDialog({ onClose }: PublisherDialogProps) {
     }
   };
 
-  // Loading on open is an event, not a side effect of rendering — no useEffect needed.
+  // Loading on open is an event, not a side effect of rendering, so no useEffect needed.
   const handleOpenChange = (open: boolean) => {
     setIsOpen(open);
     if (open) {
@@ -167,7 +167,6 @@ export function PublisherDialog({ onClose }: PublisherDialogProps) {
             </div>
           </DialogHeader>
 
-          {/* Form section */}
           <div className="border-b bg-muted/30 px-6 py-4">
             <div className="mb-3 flex items-center justify-between gap-2">
               <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
@@ -232,7 +231,6 @@ export function PublisherDialog({ onClose }: PublisherDialogProps) {
             </Form>
           </div>
 
-          {/* List section */}
           <div className="flex min-h-0 flex-1 flex-col">
             <div className="flex items-center justify-between border-b px-6 py-3">
               <p className="text-sm font-semibold">Danh sách nhãn hiệu</p>

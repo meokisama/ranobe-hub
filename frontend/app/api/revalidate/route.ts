@@ -4,8 +4,7 @@ import { NextRequest, NextResponse } from "next/server";
 // Valid tags, matching those attached to the ISR fetches
 const VALID_TAGS = new Set(["ebooks", "publishers", "konoranos", "hakos"]);
 
-// On-demand revalidation endpoint: backend calls this after adding/editing/deleting
-// a book to rebuild pages immediately instead of waiting out the 6h ISR.
+// Called by the backend (utils/revalidate.ts) after a change.
 export async function POST(req: NextRequest) {
   const secret = req.headers.get("x-revalidate-secret");
   if (!process.env.REVALIDATE_SECRET || secret !== process.env.REVALIDATE_SECRET) {

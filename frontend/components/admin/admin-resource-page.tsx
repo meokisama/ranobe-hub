@@ -32,7 +32,7 @@ export function AdminResourcePage<T>({ title, description, addLabel, load, rende
   const [showForm, setShowForm] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
 
-  /** Bumping the key re-runs the load effect — one fetch path, no duplicate logic. */
+  /** Bumping the key re-runs the load effect: one fetch path, no duplicate logic. */
   const refresh = useCallback(() => setReloadKey((key) => key + 1), []);
 
   useEffect(() => {

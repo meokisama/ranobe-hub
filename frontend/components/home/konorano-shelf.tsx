@@ -13,7 +13,7 @@ function editionYear(item: Konorano): string {
   const inName = item.name.match(/(?:19|20)\d{2}/)?.[0];
   if (inName) return inName;
   const release = new Date(item.releaseDate);
-  return Number.isNaN(release.getTime()) ? "—" : String(release.getUTCFullYear() + 1);
+  return Number.isNaN(release.getTime()) ? "-" : String(release.getUTCFullYear() + 1);
 }
 
 export function KonoranoShelf({ items }: { items: Konorano[] }) {
@@ -45,7 +45,7 @@ export function KonoranoShelf({ items }: { items: Konorano[] }) {
           <span lang="ja" className="font-mincho font-bold text-paper">
             『このライトノベルがすごい！』
           </span>{" "}
-          — cẩm nang xếp hạng light novel thường niên của Takarajimasha. Đọc bản gốc tiếng Nhật, hoặc mở bản dịch tiếng Việt.
+          là cẩm nang xếp hạng light novel thường niên của Takarajimasha. Đọc bản gốc tiếng Nhật, hoặc mở bản dịch tiếng Việt.
         </SectionHeading>
 
         <ol className="no-scrollbar -mx-5 mt-12 flex snap-x snap-mandatory gap-5 overflow-x-auto px-5 pb-2 sm:-mx-8 sm:px-8 lg:mx-0 lg:mt-20 lg:grid lg:grid-cols-3 lg:gap-x-10 lg:gap-y-20 lg:overflow-visible lg:px-0 xl:grid-cols-6 xl:gap-x-7">
