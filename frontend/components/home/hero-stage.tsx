@@ -259,6 +259,7 @@ export default function HeroStage({ books, controlsRef, onFront, onSelect, onRea
       renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: "high-performance" });
     } catch {
       // No WebGL: the static cover fan underneath stays visible.
+      callbacks.current.onReady();
       return;
     }
 
@@ -270,7 +271,7 @@ export default function HeroStage({ books, controlsRef, onFront, onSelect, onRea
     canvas.style.display = "block";
     canvas.style.width = "100%";
     canvas.style.height = "100%";
-    canvas.style.touchAction = "pan-y";
+    canvas.style.touchAction = "pan-y pinch-zoom";
     canvas.style.cursor = "grab";
     container.appendChild(canvas);
 
@@ -400,7 +401,7 @@ export default function HeroStage({ books, controlsRef, onFront, onSelect, onRea
     const readyTimer = window.setTimeout(markReady, 1600);
 
     // ---- Layout ----
-    let wide = true;
+    let dirty = true;
     const resize = () => {
       const width = container.clientWidth;
       const height = container.clientHeight;
@@ -412,7 +413,8 @@ export default function HeroStage({ books, controlsRef, onFront, onSelect, onRea
       const visibleH = 2 * Math.tan(THREE.MathUtils.degToRad(FOV / 2)) * CAMERA_Z;
       const visibleW = visibleH * aspect;
       const span = 2 * RADIUS + BOOK_W * 1.3;
-      wide = width >= 1024;
+      dirty = true;
+      const wide = width >= 1024;
       if (wide) {
         const scale = Math.min(1.2, (visibleW * 0.64) / span, (visibleH * 0.33) / BOOK_H);
         rig.scale.setScalar(scale);
@@ -515,6 +517,7 @@ export default function HeroStage({ books, controlsRef, onFront, onSelect, onRea
     };
 
     const onWindowPointerMove = (event: PointerEvent) => {
+      if (!visible) return;
       const rect = canvas.getBoundingClientRect();
       mouse.tx = (event.clientX - rect.left) / Math.max(1, rect.width);
       mouse.ty = 1 - (event.clientY - rect.top) / Math.max(1, rect.height);
@@ -549,8 +552,10 @@ export default function HeroStage({ books, controlsRef, onFront, onSelect, onRea
 
     renderer.setAnimationLoop(() => {
       const dt = Math.min(clock.getDelta(), 0.05);
-      if (!visible || document.hidden) return;
+      if (!visible) return;
       time += dt;
+      const before = rotation + mouse.x + mouse.y;
+      let change = 0;
       if (ready && playing.current) intro += dt;
 
       if (!dragging) {
@@ -583,8 +588,11 @@ export default function HeroStage({ books, controlsRef, onFront, onSelect, onRea
         const arrive = 1 - Math.pow(1 - smoothstep(0, 1, (intro - i * 0.08) / 1.2), 3);
         const facing = Math.max(cos, 0);
 
-        entry.hover += ((hovered === i ? 1 : 0) - entry.hover) * Math.min(1, dt * 9);
-        entry.loaded.value += (entry.loadedTarget - entry.loaded.value) * Math.min(1, dt * 4);
+        const hoverStep = ((hovered === i ? 1 : 0) - entry.hover) * Math.min(1, dt * 9);
+        const loadStep = (entry.loadedTarget - entry.loaded.value) * Math.min(1, dt * 4);
+        entry.hover += hoverStep;
+        entry.loaded.value += loadStep;
+        change += Math.abs(hoverStep) + Math.abs(loadStep);
 
         const mesh = entry.mesh;
         mesh.position.set(
@@ -608,6 +616,11 @@ export default function HeroStage({ books, controlsRef, onFront, onSelect, onRea
         front = best;
         callbacks.current.onFront(best);
       }
+
+      // With reduced motion nothing moves on its own, so skip the full-screen shader once the scene has settled.
+      change += Math.abs(rotation + mouse.x + mouse.y - before) + (intro < 10 ? 1 : 0);
+      if (reduceMotion && !dirty && !dragging && change < 1e-4) return;
+      dirty = false;
 
       backdropMaterial.uniforms.uTime!.value = reduceMotion ? 12 : time;
       backdropMaterial.uniforms.uMouse!.value.set(mouse.x, mouse.y);
@@ -638,6 +651,7 @@ export default function HeroStage({ books, controlsRef, onFront, onSelect, onRea
       geometry.dispose();
       backdropGeometry.dispose();
       backdropMaterial.dispose();
+      renderer.forceContextLoss();
       renderer.dispose();
       canvas.remove();
     };

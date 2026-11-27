@@ -6,6 +6,7 @@ import Link from "next/link";
 import { MotionConfig, motion, type Variants } from "motion/react";
 import { ArrowLeft, ArrowUpRight, Download, Globe } from "lucide-react";
 import { AOZORA_WEB_URL, SITE } from "@/lib/site";
+import { EASE } from "@/lib/motion";
 
 const SkyCanvas = dynamic(() => import("./sky-canvas"), { ssr: false });
 
@@ -18,7 +19,6 @@ const FEATURES = [
   { kanji: "遊", name: "Discord RP", note: "Hiển thị sách đang đọc" },
 ];
 
-const EASE = [0.16, 1, 0.3, 1] as const;
 
 const stagger: Variants = {
   hidden: {},
@@ -128,10 +128,10 @@ export function AozoraLanding() {
 
           <motion.ul
             variants={rise}
-            className="mt-10 grid w-full grid-cols-2 overflow-hidden rounded-[1.25rem] bg-white/55 text-left shadow-[0_30px_80px_-40px_rgba(18,50,95,0.6)] backdrop-blur-xl md:grid-cols-3"
+            className="mt-10 grid w-full grid-cols-1 overflow-hidden rounded-[1.25rem] bg-white/55 text-left shadow-[0_30px_80px_-40px_rgba(18,50,95,0.6)] backdrop-blur-xl sm:grid-cols-2 md:grid-cols-3"
           >
             {FEATURES.map((feature) => (
-              <li key={feature.name} className="flex items-start gap-3.5 border-b border-r border-white/70 p-4 sm:p-5">
+              <li key={feature.name} className="flex items-start gap-3.5 border-b border-white/70 p-4 sm:border-r sm:p-5 sm:even:border-r-0 md:even:border-r md:[&:nth-child(3n)]:border-r-0">
                 <span lang="ja" className="grid size-9 shrink-0 place-items-center rounded-full bg-[#12325f] font-mincho text-base font-bold text-white">
                   {feature.kanji}
                 </span>

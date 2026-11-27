@@ -125,7 +125,6 @@ interface EpubMetadata {
   illustrator: string;
   /** dc:date, raw string as authored (may be a full ISO timestamp or just a year). */
   date: string;
-  language: string;
   coverBytes: ArrayBuffer | null;
   coverMime: string | null;
 }
@@ -147,7 +146,6 @@ async function extractEpubMetadata(blob: Blob): Promise<EpubMetadata> {
     const title = firstText(metadata?.["dc:title"]) || "";
     const [author = "", illustrator = ""] = allTexts(metadata?.["dc:creator"]);
     const date = firstText(metadata?.["dc:date"]);
-    const language = firstText(metadata?.["dc:language"]) || "ja";
 
     let coverBytes: ArrayBuffer | null = null;
     let coverMime: string | null = null;
@@ -164,7 +162,7 @@ async function extractEpubMetadata(blob: Blob): Promise<EpubMetadata> {
       }
     }
 
-    return { title, author, illustrator, date, language, coverBytes, coverMime };
+    return { title, author, illustrator, date, coverBytes, coverMime };
   } finally {
     await reader.close();
   }
@@ -218,7 +216,7 @@ async function resizeCoverToFile(
   }
 }
 
-interface EpubFormPrefill {
+export interface EpubFormPrefill {
   title: string;
   author: string;
   illustrator: string;

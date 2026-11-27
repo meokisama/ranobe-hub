@@ -1,16 +1,17 @@
 import type { Request, Response, NextFunction } from "express";
 import { body, param, query, validationResult } from "express-validator";
-import { validationErrorResponse } from "../utils/errorHandler.js";
 
-export const handleValidationErrors = (req: Request, res: Response, next: NextFunction): void => {
-  const errors = validationResult(req);
-  if (!errors.isEmpty()) {
-    const firstError = errors.array()[0];
-    validationErrorResponse(res, String(firstError.msg));
+/** Ends a validator chain: answers 400 with the first error's message. */
+const handleValidationErrors = (req: Request, res: Response, next: NextFunction): void => {
+  const [first] = validationResult(req).array();
+  if (first) {
+    res.status(400).json({ msg: String(first.msg) });
     return;
   }
   next();
 };
+
+export const validateLogin = [body("password").isString().notEmpty().withMessage("Vui lòng nhập mật khẩu"), handleValidationErrors];
 
 export const validateEbook = [
   body("name").trim().notEmpty().withMessage("Tên sách không được để trống").isLength({ max: 255 }).withMessage("Tên sách quá dài"),

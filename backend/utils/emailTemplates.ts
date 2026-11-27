@@ -1,3 +1,4 @@
+import config from "../config/config.js";
 import { signUnsubscribeToken } from "./unsubscribeToken.js";
 
 const BRAND_NAME = "RANOBE HUB";
@@ -11,9 +12,12 @@ export interface EmailPayload {
   text: string;
 }
 
+const HTML_ESCAPES: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (c) => HTML_ESCAPES[c]);
+
 const buildUnsubscribeUrl = (email: string): string => {
   const token = signUnsubscribeToken(email);
-  return `${process.env.FRONTEND_URL}/unsubscribe?token=${encodeURIComponent(token)}`;
+  return `${config.frontendUrl}/unsubscribe?token=${encodeURIComponent(token)}`;
 };
 
 // Bulletproof button: VML fallback for Outlook desktop
@@ -113,9 +117,12 @@ const subscriberFooter = (email: string): string => {
 
 const adminFooter = `Email tự động từ hệ thống Ranobe Hub, không cần phản hồi.`;
 
-export const buildAdminNotifyEmail = (subscriberEmail: string): EmailPayload => {
+/** Null when ADMIN_EMAIL is unset: one invalid recipient would fail the whole batch. */
+export const buildAdminNotifyEmail = (subscriberEmail: string): EmailPayload | null => {
+  if (!config.email.admin) return null;
+  const safeEmail = escapeHtml(subscriberEmail);
   const time = new Date().toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" });
-  const preheader = `Có subscriber mới: ${subscriberEmail}`;
+  const preheader = `Có subscriber mới: ${safeEmail}`;
   const bodyHtml = `
     <h1 style="margin: 0 0 16px 0; font-family: Georgia, 'Times New Roman', serif; text-align: center; font-size: 22px; font-weight: 700; color: #111111;">
       Có người đăng ký mới
@@ -126,7 +133,7 @@ export const buildAdminNotifyEmail = (subscriberEmail: string): EmailPayload => 
     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #fafafa; border: 1px solid #eeeeee; border-radius: 8px;">
       <tr>
         <td style="padding: 16px 20px; font-size: 13px; color: #6b7280; width: 90px;">Email</td>
-        <td style="padding: 16px 20px; font-size: 14px; color: #111111; font-weight: 600;">${subscriberEmail}</td>
+        <td style="padding: 16px 20px; font-size: 14px; color: #111111; font-weight: 600;">${safeEmail}</td>
       </tr>
       <tr>
         <td style="padding: 16px 20px; font-size: 13px; color: #6b7280; border-top: 1px solid #eeeeee;">Thời gian</td>
@@ -137,8 +144,8 @@ export const buildAdminNotifyEmail = (subscriberEmail: string): EmailPayload => 
   const text = `Có người đăng ký mới\n\nEmail: ${subscriberEmail}\nThời gian: ${time}\n\nRanobe Hub`;
 
   return {
-    from: process.env.EMAIL_FROM as string,
-    to: [process.env.ADMIN_EMAIL as string],
+    from: config.email.from,
+    to: [config.email.admin],
     subject: `[Ranobe Hub] Subscriber mới: ${subscriberEmail}`,
     html: renderLayout({ preheader, title: "Subscriber mới", bodyHtml, footerHtml: adminFooter }),
     text,
@@ -162,7 +169,7 @@ export const buildConfirmationEmail = (email: string, isReactivation = false): E
     <p style="margin: 0 0 28px 0; text-align: center;">
       Bạn sẽ là một trong những người đầu tiên được thông báo mỗi khi có sách mới được đăng tải.
     </p>
-    ${renderButton(process.env.FRONTEND_URL as string, "Khám phá thư viện")}
+    ${renderButton(config.frontendUrl, "Khám phá thư viện")}
     <p style="margin: 32px 0 0 0; font-size: 13px; color: #6b7280; text-align: center;">
       Đăng ký nhầm? <a href="${unsubscribeUrl}" style="color: #6b7280; text-decoration: underline;">Huỷ đăng ký tại đây</a>.
     </p>
@@ -173,7 +180,7 @@ export const buildConfirmationEmail = (email: string, isReactivation = false): E
     `Cảm ơn bạn đã ${isReactivation ? "đăng ký lại" : "đăng ký"} nhận tin từ Ranobe Hub.`,
     "Bạn sẽ là một trong những người đầu tiên được thông báo mỗi khi có ranobe mới được đăng tải.",
     "",
-    `Khám phá thư viện: ${process.env.FRONTEND_URL}`,
+    `Khám phá thư viện: ${config.frontendUrl}`,
     "",
     `Huỷ đăng ký: ${unsubscribeUrl}`,
     "",
@@ -181,7 +188,7 @@ export const buildConfirmationEmail = (email: string, isReactivation = false): E
   ].join("\n");
 
   return {
-    from: process.env.EMAIL_FROM as string,
+    from: config.email.from,
     to: [email],
     subject: isReactivation ? "Chào mừng bạn quay lại Ranobe Hub" : "Đăng ký nhận tin Ranobe Hub thành công",
     html: renderLayout({ preheader, title: heading, bodyHtml, footerHtml: subscriberFooter(email) }),
@@ -190,22 +197,23 @@ export const buildConfirmationEmail = (email: string, isReactivation = false): E
 };
 
 export const buildNewBookEmail = (email: string, bookTitle: string): EmailPayload => {
-  const preheader = `「${bookTitle}」vừa được đăng tải trên Ranobe Hub.`;
+  const safeTitle = escapeHtml(bookTitle);
+  const preheader = `「${safeTitle}」vừa được đăng tải trên Ranobe Hub.`;
   const bodyHtml = `
     <h1 style="margin: 0 0 20px 0; font-family: Georgia, 'Times New Roman', serif; font-size: 26px; font-weight: 700; text-align: center; color: #111111; line-height: 1.3;">
-      「${bookTitle}」
+      「${safeTitle}」
     </h1>
     <p style="margin: 0 0 28px 0; text-align: center;">
       Sách mới vừa được đăng tải trên Ranobe Hub.
     </p>
-    ${renderButton(process.env.FRONTEND_URL as string, "Đọc ngay")}
+    ${renderButton(config.frontendUrl, "Đọc ngay")}
   `;
   const text = [
     "Sách mới trên Ranobe Hub",
     "",
     `「${bookTitle}」vừa được đăng tải.`,
     "",
-    `Đọc ngay: ${process.env.FRONTEND_URL}`,
+    `Đọc ngay: ${config.frontendUrl}`,
     "",
     `Huỷ đăng ký: ${buildUnsubscribeUrl(email)}`,
     "",
@@ -213,12 +221,12 @@ export const buildNewBookEmail = (email: string, bookTitle: string): EmailPayloa
   ].join("\n");
 
   return {
-    from: process.env.EMAIL_FROM as string,
+    from: config.email.from,
     to: [email],
     subject: `[Ranobe Hub] Sách mới: 「${bookTitle}」`,
     html: renderLayout({
       preheader,
-      title: `Sách mới: ${bookTitle}`,
+      title: `Sách mới: ${safeTitle}`,
       bodyHtml,
       footerHtml: subscriberFooter(email),
     }),

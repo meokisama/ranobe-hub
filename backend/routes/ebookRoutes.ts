@@ -1,21 +1,17 @@
 import express from "express";
 import adminAuth from "../middleware/adminAuth.js";
 import * as ebookController from "../controllers/ebookController.js";
-import { createUploadMiddleware, ebookUploadConfig } from "../utils/multerConfig.js";
 import { validateEbook, validateObjectId, validatePagination } from "../middleware/validation.js";
+import { bookUpload, discardUploadsOnError } from "../utils/uploads.js";
 
 const router = express.Router();
-
-const uploadFields = createUploadMiddleware(ebookUploadConfig);
+// discardUploadsOnError goes first so it also covers files multer saved before a later step failed.
+const upload = [adminAuth, discardUploadsOnError, bookUpload("ebook")];
 
 router.get("/", validatePagination, ebookController.getAllEbooks);
-
 router.get("/:id", validateObjectId, ebookController.getEbookById);
-
-router.post("/", [adminAuth, uploadFields, ...validateEbook], ebookController.createEbook);
-
-router.put("/:id", [adminAuth, ...validateObjectId, uploadFields, ...validateEbook], ebookController.updateEbook);
-
-router.delete("/:id", [adminAuth, ...validateObjectId], ebookController.deleteEbook);
+router.post("/", ...upload, ...validateEbook, ebookController.createEbook);
+router.put("/:id", ...validateObjectId, ...upload, ...validateEbook, ebookController.updateEbook);
+router.delete("/:id", adminAuth, ...validateObjectId, ebookController.deleteEbook);
 
 export default router;

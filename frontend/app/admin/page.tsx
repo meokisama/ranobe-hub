@@ -3,10 +3,10 @@
 import { AdminResourcePage } from "@/components/admin/admin-resource-page";
 import { EbookForm } from "@/components/admin/ebook-form";
 import { EbookTable } from "@/components/admin/ebook-table";
-import { api } from "@/lib/api";
+import { loadAll } from "@/lib/api";
 import { Ebook } from "@/lib/types";
 
-const loadEbooks = async (): Promise<Ebook[]> => (await api.get("/ebooks?limit=1000")).data.ebooks ?? [];
+const loadEbooks = () => loadAll<Ebook>("/ebooks", "ebooks");
 
 export default function AdminPage() {
   return (

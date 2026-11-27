@@ -144,7 +144,7 @@ export default function SkyCanvas() {
       mouse.tx = event.clientX / Math.max(1, window.innerWidth);
       mouse.ty = 1 - event.clientY / Math.max(1, window.innerHeight);
     };
-    window.addEventListener("pointermove", onPointerMove, { passive: true });
+    if (!reduceMotion) window.addEventListener("pointermove", onPointerMove, { passive: true });
 
     const clock = new THREE.Clock();
     let shown = false;
@@ -176,6 +176,7 @@ export default function SkyCanvas() {
       window.removeEventListener("pointermove", onPointerMove);
       geometry.dispose();
       material.dispose();
+      renderer.forceContextLoss();
       renderer.dispose();
       canvas.remove();
     };

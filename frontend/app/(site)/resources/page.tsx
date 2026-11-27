@@ -2,20 +2,22 @@ import type { Metadata } from "next";
 import { HakoArchive } from "@/components/resources/hako-archive";
 import { SectionHeading } from "@/components/site/section-heading";
 import { fetchList } from "@/lib/server-fetch";
+import { SITE } from "@/lib/site";
 import type { Hako } from "@/lib/types";
 
-const title = "Tài nguyên | Kho lưu trữ Hako";
+const title = "Kho lưu trữ Hako | Ranobe Hub";
 const description = "Tổng hợp tài nguyên Light Novel miễn phí: EPUB và PDF của các bộ truyện cộng đồng đăng tải trên CLN Hako.";
 
 export const metadata: Metadata = {
   title,
   description,
-  openGraph: { title, description, type: "website" },
+  alternates: { canonical: "/resources" },
+  openGraph: { title, description, type: "website", url: "/resources", siteName: SITE.name },
   twitter: { card: "summary_large_image", title, description },
 };
 
 export default async function ResourcesPage() {
-  const items = await fetchList<Hako>("/hakos?limit=5000", "hakos", "hakos");
+  const items = await fetchList<Hako>("/hakos", "hakos", "hakos");
 
   let withEpub = 0;
   let withPdf = 0;
@@ -65,7 +67,7 @@ export default async function ResourcesPage() {
             , PDF đang cân nhắc convert.
           </SectionHeading>
 
-          <dl className="mt-10 grid grid-cols-3 gap-x-5 lg:mt-14 lg:max-w-3xl lg:gap-x-12">
+          <dl className="mt-10 grid grid-cols-[repeat(3,minmax(0,1fr))] gap-x-3 sm:gap-x-5 lg:mt-14 lg:max-w-3xl lg:gap-x-12">
             {stats.map((stat) => (
               <div key={stat.label}>
                 <dt className="flex items-center gap-2 font-label text-[10px] uppercase tracking-[0.22em] text-paper/50">
@@ -74,7 +76,7 @@ export default async function ResourcesPage() {
                   </span>
                   {stat.label}
                 </dt>
-                <dd className={`mt-2 font-display text-[2.6rem] font-light leading-none tracking-[-0.03em] tabular-nums sm:text-6xl lg:text-7xl ${stat.accent ? "italic text-shu" : "text-paper"}`}>
+                <dd className={`mt-2 font-display text-[2rem] font-light leading-none tracking-[-0.03em] tabular-nums sm:text-6xl lg:text-7xl ${stat.accent ? "italic text-shu" : "text-paper"}`}>
                   {stat.value.toLocaleString("vi-VN")}
                 </dd>
               </div>

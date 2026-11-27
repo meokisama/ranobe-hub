@@ -1,14 +1,13 @@
 import express, { type Request, type Response, type NextFunction } from "express";
 import path from "node:path";
-import fs from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { apiLimiter } from "../middleware/security.js";
-import { signReaderToken, verifyReaderToken, bookKey, encryptEpub } from "../utils/readerToken.js";
+import { signReaderToken, verifyReaderToken, bookKey, sendEncryptedEpub } from "../utils/readerToken.js";
+import { EBOOKS_DIR } from "../utils/uploads.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const BACKEND_ROOT = path.join(__dirname, "..");
 const READER_DIR = path.join(BACKEND_ROOT, "reader");
-const EBOOKS_DIR = path.join(BACKEND_ROOT, "uploads", "ebooks");
 const ERROR_DIR = path.join(BACKEND_ROOT, "error");
 
 const router = express.Router();
@@ -55,12 +54,10 @@ router.use("/uploads/ebooks", async (req: Request, res: Response) => {
   const filePath = path.join(EBOOKS_DIR, `${name}.epub`);
   if (filePath !== EBOOKS_DIR && !filePath.startsWith(EBOOKS_DIR + path.sep)) return forbidden();
   try {
-    const buf = await fs.readFile(filePath);
-    res.set("Content-Type", "application/octet-stream");
-    res.set("Cache-Control", "no-store");
-    return res.send(encryptEpub(buf, bookKey(name)));
+    await sendEncryptedEpub(res, filePath, bookKey(name));
   } catch {
-    return res.status(404).sendFile(path.join(ERROR_DIR, "403.html"));
+    // stat failed: no such book.
+    res.status(404).sendFile(path.join(ERROR_DIR, "403.html"));
   }
 });
 

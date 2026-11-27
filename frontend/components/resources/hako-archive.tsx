@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Search, X } from "lucide-react";
 import type { Hako } from "@/lib/types";
 import { useFuzzySearch, type FuzzyKey } from "@/lib/fuzzy-search";
-import { decodeEntities, formatDotDate, readerUrlForEpub } from "@/lib/site";
+import { decodeEntities, formatDotDate, hakoReaderUrl } from "@/lib/site";
 import { scrollToRef } from "@/lib/utils";
 
 const PAGE_SIZE = 25;
@@ -137,7 +137,7 @@ export function HakoArchive({ items: initialItems }: { items: Hako[] }) {
               onChange={(e) => setRawQuery(e.target.value)}
               placeholder="Tìm theo tên truyện, người dịch, nhóm dịch hoặc ID…"
               aria-label="Tìm kiếm trong kho Hako"
-              className="h-full w-full min-w-0 bg-transparent text-[15px] text-sumi outline-none placeholder:font-light placeholder:text-sumi-mute"
+              className="h-full w-full min-w-0 bg-transparent text-base text-sumi md:text-[15px] outline-none placeholder:font-light placeholder:text-sumi-mute"
             />
             {rawQuery ? (
               <button type="button" onClick={() => setRawQuery("")} aria-label="Xóa tìm kiếm" className="grid size-7 place-items-center rounded-full text-sumi-mute hover:bg-sumi/10 hover:text-sumi">
@@ -251,7 +251,7 @@ export function HakoArchive({ items: initialItems }: { items: Hako[] }) {
 
                 <div className="flex items-center gap-1.5 lg:justify-end">
                   <FileLink
-                    href={h.hakoId && h.epub ? readerUrlForEpub(`https://r2.ranobe.vn/hako/epub/${h.hakoId}.epub`) : null}
+                    href={hakoReaderUrl(h)}
                     label="Đọc"
                     primary
                   />
@@ -317,7 +317,7 @@ function pageWindow(page: number, total: number): (number | "gap")[] {
 
 function Pager({ page, total, onChange }: { page: number; total: number; onChange: (page: number) => void }) {
   return (
-    <nav aria-label="Phân trang" className="mt-10 flex items-center justify-between gap-4">
+    <nav aria-label="Phân trang" className="mt-10 flex items-center justify-between gap-2 sm:gap-4">
       <button type="button" onClick={() => onChange(page - 1)} disabled={page <= 1} aria-label="Trang trước" className="round-btn disabled:pointer-events-none disabled:opacity-30">
         <ArrowLeft className="size-4" strokeWidth={1.5} />
       </button>
@@ -333,7 +333,7 @@ function Pager({ page, total, onChange }: { page: number; total: number; onChang
                 type="button"
                 onClick={() => onChange(p)}
                 aria-current={p === page ? "page" : undefined}
-                className={`grid h-9 min-w-9 place-items-center rounded-full px-2 transition-colors ${
+                className={`grid h-8 min-w-8 place-items-center rounded-full px-1.5 sm:h-9 sm:min-w-9 sm:px-2 transition-colors ${
                   p === page ? "bg-shu text-paper" : "text-sumi-soft hover:bg-sumi/8 hover:text-sumi"
                 }`}
               >

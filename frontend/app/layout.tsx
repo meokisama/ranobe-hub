@@ -88,7 +88,7 @@ export default function RootLayout({
         {children}
         <Toaster />
       </body>
-      <GoogleAnalytics gaId={process.env.NEXT_PUBLIC_GA4 as string} />
+      {process.env.NEXT_PUBLIC_GA4 && <GoogleAnalytics gaId={process.env.NEXT_PUBLIC_GA4} />}
     </html>
   );
 }

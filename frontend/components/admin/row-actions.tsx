@@ -1,3 +1,5 @@
+import Image from "next/image";
+import { coverUrl } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
 /** Book title cell: mincho, turns vermilion when its row is hovered. */
@@ -37,6 +39,14 @@ export function RowActions({ readHref, onEdit, onDelete }: RowActionsProps) {
       >
         Xóa
       </button>
+    </div>
+  );
+}
+
+export function CoverCell({ coverImage, name }: { coverImage: string; name: string }) {
+  return (
+    <div className="relative h-12 w-9 overflow-hidden rounded">
+      <Image src={coverUrl(coverImage)} alt={name} fill sizes="36px" className="object-cover" />
     </div>
   );
 }

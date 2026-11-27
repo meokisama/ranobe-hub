@@ -1,8 +1,8 @@
 "use client";
 
 import { motion } from "motion/react";
+import { EASE } from "@/lib/motion";
 
-const EASE = [0.16, 1, 0.3, 1] as const;
 
 interface RevealProps {
   children: React.ReactNode;

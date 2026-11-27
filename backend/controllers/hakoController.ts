@@ -1,170 +1,79 @@
 import type { Request, Response } from "express";
-import Hako from "../models/Hako.js";
+import type { QueryFilter } from "mongoose";
+import Hako, { type IHako } from "../models/Hako.js";
+import { paginate } from "../utils/pagination.js";
 import { revalidateFrontend } from "../utils/revalidate.js";
-import { serverErrorResponse, notFoundResponse, validationErrorResponse, handleObjectIdError } from "../utils/errorHandler.js";
+import { notFound } from "../utils/httpError.js";
 import type { TypedRequest } from "../types/request.js";
 
-// name is required on create but optional on update (partial), hence all fields optional.
 interface HakoBody {
+  name: string;
   hakoId?: string;
-  name?: string;
   uploader?: string;
   translator?: string;
-  lastUpdated?: Date;
-  epub?: string;
-  pdf?: string;
+  lastUpdated?: Date | null;
+  epub?: string | null;
+  pdf?: string | null;
 }
 
-const invalidateHakoCache = (): void => {
-  setImmediate(() => void revalidateFrontend("hakos"));
-};
+const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
+/** Optional filters: `q` (name contains), `uploader`, `translator`. Non-string values are ignored. */
 export const getAllHakos = async (req: Request, res: Response) => {
-  try {
-    // page/limit already sanitized by validatePagination (.toInt())
-    const page = Number(req.query.page) || 1;
-    const limit = Number(req.query.limit) || 20;
-    const skip = (page - 1) * limit;
+  const { q, uploader, translator } = req.query;
+  const filter: QueryFilter<IHako> = {};
+  if (typeof q === "string" && q.trim()) filter.name = { $regex: escapeRegex(q.trim()), $options: "i" };
+  if (typeof uploader === "string") filter.uploader = uploader;
+  if (typeof translator === "string") filter.translator = translator;
 
-    // Only accept string queries (prevents ?q[x]=y from becoming an object → "[object Object]")
-    const filter: Record<string, unknown> = {};
-    if (typeof req.query.q === "string") {
-      const q = req.query.q.trim();
-      if (q) {
-        filter.name = { $regex: q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), $options: "i" };
-      }
-    }
-    if (typeof req.query.uploader === "string") {
-      filter.uploader = req.query.uploader;
-    }
-    if (typeof req.query.translator === "string") {
-      filter.translator = req.query.translator;
-    }
-
-    const [hakos, total] = await Promise.all([
-      Hako.find(filter).select("-__v").skip(skip).limit(limit).sort({ lastUpdated: -1, createdAt: -1 }),
-      Hako.countDocuments(filter),
-    ]);
-
-    res.json({
-      hakos,
-      pagination: {
-        page,
-        limit,
-        total,
-        totalPages: Math.ceil(total / limit),
-      },
-    });
-  } catch (err) {
-    return serverErrorResponse(res, err);
-  }
+  const { items, pagination } = await paginate(Hako, req, { filter, sort: { lastUpdated: -1, createdAt: -1 } });
+  res.json({ hakos: items, pagination });
 };
 
 export const getHakoById = async (req: Request, res: Response) => {
-  try {
-    const hako = await Hako.findById(req.params.id);
-    if (!hako) {
-      return notFoundResponse(res, "hako");
-    }
-    res.json(hako);
-  } catch (err) {
-    if (handleObjectIdError(err, res, "hako")) {
-      return;
-    }
-    return serverErrorResponse(res, err);
-  }
+  const hako = await Hako.findById(req.params.id);
+  if (!hako) throw notFound("hako");
+  res.json(hako);
 };
 
-// hakoId is the original id from data.json
+/** `hakoId` is the id on Hako itself, from the original data.json import. */
 export const getHakoByHakoId = async (req: Request, res: Response) => {
-  try {
-    const hako = await Hako.findOne({ hakoId: req.params.hakoId });
-    if (!hako) {
-      return notFoundResponse(res, "hako");
-    }
-    res.json(hako);
-  } catch (err) {
-    return serverErrorResponse(res, err);
-  }
+  const hako = await Hako.findOne({ hakoId: req.params.hakoId });
+  if (!hako) throw notFound("hako");
+  res.json(hako);
 };
 
+function fields(body: HakoBody) {
+  return {
+    name: body.name,
+    uploader: body.uploader ?? "",
+    translator: body.translator ?? "",
+    lastUpdated: body.lastUpdated || null,
+    epub: body.epub || null,
+    pdf: body.pdf || null,
+  };
+}
+
+/** A duplicate hakoId is rejected by the unique index (409 from the error handler). */
 export const createHako = async (req: TypedRequest<HakoBody>, res: Response) => {
-  try {
-    const { hakoId, name, uploader, translator, lastUpdated, epub, pdf } = req.body;
-
-    if (hakoId) {
-      const existing = await Hako.findOne({ hakoId });
-      if (existing) {
-        return validationErrorResponse(res, "hakoId đã tồn tại");
-      }
-    }
-
-    const newHako = new Hako({
-      hakoId: hakoId || undefined,
-      name,
-      uploader: uploader || "",
-      translator: translator || "",
-      lastUpdated: lastUpdated || undefined,
-      epub: epub || null,
-      pdf: pdf || null,
-    });
-
-    const hako = await newHako.save();
-    invalidateHakoCache();
-
-    res.json(hako);
-  } catch (err) {
-    if ((err as { code?: number }).code === 11000) {
-      return validationErrorResponse(res, "hakoId đã tồn tại");
-    }
-    return serverErrorResponse(res, err);
-  }
+  const hako = await Hako.create({ ...fields(req.body), hakoId: req.body.hakoId || undefined });
+  revalidateFrontend("hakos");
+  res.status(201).json(hako);
 };
 
 export const updateHako = async (req: TypedRequest<HakoBody>, res: Response) => {
-  try {
-    const { hakoId, name, uploader, translator, lastUpdated, epub, pdf } = req.body;
-
-    const update: Record<string, unknown> = {};
-    if (hakoId !== undefined) update.hakoId = hakoId || null;
-    if (name !== undefined) update.name = name;
-    if (uploader !== undefined) update.uploader = uploader;
-    if (translator !== undefined) update.translator = translator;
-    if (lastUpdated !== undefined) update.lastUpdated = lastUpdated || null;
-    if (epub !== undefined) update.epub = epub || null;
-    if (pdf !== undefined) update.pdf = pdf || null;
-
-    const hako = await Hako.findByIdAndUpdate(req.params.id, { $set: update }, { new: true });
-    if (!hako) {
-      return notFoundResponse(res, "hako");
-    }
-
-    invalidateHakoCache();
-    res.json(hako);
-  } catch (err) {
-    if ((err as { code?: number }).code === 11000) {
-      return validationErrorResponse(res, "hakoId đã tồn tại");
-    }
-    if (handleObjectIdError(err, res, "hako")) {
-      return;
-    }
-    return serverErrorResponse(res, err);
-  }
+  const { hakoId } = req.body;
+  // The hakoId index is sparse: a cleared id must be removed, not stored as null, or two cleared records collide.
+  const update = hakoId ? { $set: { ...fields(req.body), hakoId } } : { $set: fields(req.body), $unset: { hakoId: 1 } };
+  const hako = await Hako.findByIdAndUpdate(req.params.id, update, { new: true });
+  if (!hako) throw notFound("hako");
+  revalidateFrontend("hakos");
+  res.json(hako);
 };
 
 export const deleteHako = async (req: Request, res: Response) => {
-  try {
-    const hako = await Hako.findByIdAndDelete(req.params.id);
-    if (!hako) {
-      return notFoundResponse(res, "hako");
-    }
-
-    invalidateHakoCache();
-    res.json({ msg: "Hako đã được xóa" });
-  } catch (err) {
-    if (handleObjectIdError(err, res, "hako")) {
-      return;
-    }
-    return serverErrorResponse(res, err);
-  }
+  const hako = await Hako.findByIdAndDelete(req.params.id);
+  if (!hako) throw notFound("hako");
+  revalidateFrontend("hakos");
+  res.json({ msg: "Đã xóa hako" });
 };

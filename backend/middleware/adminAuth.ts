@@ -1,20 +1,9 @@
-import jwt from "jsonwebtoken";
 import type { Request, Response, NextFunction } from "express";
-import config from "../config/config.js";
+import { isAdminToken } from "../utils/adminToken.js";
+
+export const isAdminRequest = (req: Request): boolean => isAdminToken(req.header("x-admin-token"));
 
 export default function adminAuth(req: Request, res: Response, next: NextFunction): void {
-  const adminToken = req.header("x-admin-token");
-
-  if (!adminToken) {
-    res.status(401).json({ msg: "Không có quyền truy cập" });
-    return;
-  }
-
-  try {
-    const decoded = jwt.verify(adminToken, config.JWT_SECRET);
-    req.admin = decoded;
-    next();
-  } catch {
-    res.status(401).json({ msg: "Token không hợp lệ hoặc đã hết hạn" });
-  }
+  if (isAdminRequest(req)) return next();
+  res.status(401).json({ msg: "Phiên đăng nhập không hợp lệ hoặc đã hết hạn" });
 }

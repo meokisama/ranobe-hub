@@ -1,16 +1,14 @@
 "use client";
-import { useState } from "react";
+
 import { z } from "zod";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Button } from "@/components/ui/button";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
-import { toast } from "sonner";
-import { DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { api, apiErrorMessage } from "@/lib/api";
-import { Hako } from "@/lib/types";
+import { DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Form } from "@/components/ui/form";
 import { toDateInputValue } from "@/lib/format";
+import type { Hako } from "@/lib/types";
+import { FormActions, TextField } from "./book-form-parts";
+import { useResourceSubmit } from "./use-resource-submit";
 
 interface HakoFormProps {
   hako: Hako | null;
@@ -36,56 +34,36 @@ const formSchema = z.object({
 type FormValues = z.infer<typeof formSchema>;
 
 export function HakoForm({ hako, onSuccess, onCancel }: HakoFormProps) {
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const { isSubmitting, submit } = useResourceSubmit("/hakos", "hako");
 
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      name: hako?.name || "",
-      hakoId: hako?.hakoId || "",
-      uploader: hako?.uploader || "",
-      translator: hako?.translator || "",
+      name: hako?.name ?? "",
+      hakoId: hako?.hakoId ?? "",
+      uploader: hako?.uploader ?? "",
+      translator: hako?.translator ?? "",
       lastUpdated: toDateInputValue(hako?.lastUpdated),
-      epub: hako?.epub || "",
-      pdf: hako?.pdf || "",
+      epub: hako?.epub ?? "",
+      pdf: hako?.pdf ?? "",
     },
   });
 
   const onSubmit = async (values: FormValues) => {
-    try {
-      setIsSubmitting(true);
-
-      const lastUpdated = values.lastUpdated?.trim();
-      const payload: Record<string, string | null> = {
-        name: values.name.trim(),
-        hakoId: values.hakoId?.trim() || "",
-        uploader: values.uploader?.trim() || "",
-        translator: values.translator?.trim() || "",
-        epub: values.epub?.trim() || null,
-        pdf: values.pdf?.trim() || null,
-        lastUpdated: lastUpdated ? new Date(lastUpdated).toISOString() : null,
-      };
-
-      if (hako) {
-        await api.put(`/hakos/${hako._id}`, payload);
-        toast.success("Cập nhật thành công", {
-          description: `Đã cập nhật thông tin cho "${values.name}"`,
-        });
-      } else {
-        await api.post("/hakos", payload);
-        toast.success("Thêm mới thành công", {
-          description: `Đã thêm "${values.name}" vào thư viện`,
-        });
-      }
-
-      onSuccess();
-    } catch (error) {
-      console.error("Lỗi khi lưu hako:", error);
-      toast.error("Không lưu được", { description: apiErrorMessage(error, "Không thể lưu thông tin sách. Vui lòng thử lại sau.") });
-    } finally {
-      setIsSubmitting(false);
-    }
+    const lastUpdated = values.lastUpdated?.trim();
+    const payload = {
+      name: values.name.trim(),
+      hakoId: values.hakoId?.trim() ?? "",
+      uploader: values.uploader?.trim() ?? "",
+      translator: values.translator?.trim() ?? "",
+      epub: values.epub?.trim() || null,
+      pdf: values.pdf?.trim() || null,
+      lastUpdated: lastUpdated ? new Date(lastUpdated).toISOString() : null,
+    };
+    if (await submit(hako?._id, payload, payload.name)) onSuccess();
   };
+
+  const field = { control: form.control, disabled: isSubmitting };
 
   return (
     <>
@@ -95,117 +73,19 @@ export function HakoForm({ hako, onSuccess, onCancel }: HakoFormProps) {
 
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-          <FormField
-            control={form.control}
-            name="name"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Tên sách</FormLabel>
-                <FormControl>
-                  <Input placeholder="Nhập tên sách" {...field} disabled={isSubmitting} />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <FormField
-              control={form.control}
-              name="hakoId"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Hako ID</FormLabel>
-                  <FormControl>
-                    <Input placeholder="vd: 12345" {...field} disabled={isSubmitting} />
-                  </FormControl>
-                  <p className="text-xs text-muted-foreground mt-1">ID gốc trên site Hako (để trống nếu không có)</p>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name="lastUpdated"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Cập nhật lần cuối</FormLabel>
-                  <FormControl>
-                    <Input type="date" {...field} disabled={isSubmitting} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+          <TextField {...field} name="name" label="Tên sách" placeholder="Nhập tên sách" />
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <TextField {...field} name="hakoId" label="Hako ID" placeholder="vd: 12345" />
+            <TextField {...field} name="lastUpdated" label="Cập nhật lần cuối" type="date" />
           </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <FormField
-              control={form.control}
-              name="uploader"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Uploader</FormLabel>
-                  <FormControl>
-                    <Input placeholder="Tên người đăng" {...field} disabled={isSubmitting} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name="translator"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Translator</FormLabel>
-                  <FormControl>
-                    <Input placeholder="Tên nhóm dịch" {...field} disabled={isSubmitting} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <TextField {...field} name="uploader" label="Uploader" placeholder="Tên người đăng" />
+            <TextField {...field} name="translator" label="Translator" placeholder="Tên nhóm dịch" />
           </div>
+          <TextField {...field} name="epub" label="URL EPUB" type="url" placeholder="https://..." />
+          <TextField {...field} name="pdf" label="URL PDF" type="url" placeholder="https://..." />
 
-          <FormField
-            control={form.control}
-            name="epub"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>URL EPUB</FormLabel>
-                <FormControl>
-                  <Input placeholder="https://..." {...field} disabled={isSubmitting} />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-
-          <FormField
-            control={form.control}
-            name="pdf"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>URL PDF</FormLabel>
-                <FormControl>
-                  <Input placeholder="https://..." {...field} disabled={isSubmitting} />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={onCancel} disabled={isSubmitting}>
-              Hủy
-            </Button>
-            <Button type="submit" disabled={isSubmitting}>
-              {isSubmitting ? "Đang lưu..." : "Lưu"}
-            </Button>
-          </DialogFooter>
+          <FormActions isSubmitting={isSubmitting} isEditing={Boolean(hako)} onCancel={onCancel} />
         </form>
       </Form>
     </>

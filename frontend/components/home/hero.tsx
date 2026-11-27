@@ -9,10 +9,10 @@ import { ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
 import type { Ebook } from "@/lib/types";
 import { coverTextureUrl, coverUrl, formatDotDate, kanjiNumber } from "@/lib/site";
 import type { StageBook, StageControls } from "./hero-stage";
+import { EASE } from "@/lib/motion";
 
 const HeroStage = dynamic(() => import("./hero-stage"), { ssr: false });
 
-const EASE = [0.16, 1, 0.3, 1] as const;
 
 const lineUp: Variants = {
   hidden: { y: "108%" },
@@ -98,7 +98,7 @@ export function Hero({ books, total, onOpen, play, onReady }: HeroProps) {
             className="flex flex-wrap items-center gap-x-3 gap-y-1 font-label text-[11px] uppercase tracking-[0.28em] text-sumi-soft"
           >
             <span className="relative flex size-1.5">
-              <span className="absolute inline-flex size-full animate-ping rounded-full bg-shu opacity-60" />
+              <span className="absolute inline-flex size-full motion-safe:animate-ping rounded-full bg-shu opacity-60" />
               <span className="relative inline-flex size-1.5 rounded-full bg-shu" />
             </span>
             <span className="font-mincho text-[13px] tracking-[0.2em] text-sumi">蔵書 {kanjiNumber(total)} 冊</span>

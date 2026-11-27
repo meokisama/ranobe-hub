@@ -2,7 +2,7 @@ import type { Request, Response } from "express";
 import Publisher from "../models/Publisher.js";
 import Ebook from "../models/Ebook.js";
 import { revalidateFrontend } from "../utils/revalidate.js";
-import { serverErrorResponse, notFoundResponse, validationErrorResponse, handleObjectIdError } from "../utils/errorHandler.js";
+import { badRequest, notFound } from "../utils/httpError.js";
 import type { TypedRequest } from "../types/request.js";
 
 interface PublisherBody {
@@ -10,85 +10,26 @@ interface PublisherBody {
 }
 
 export const getAllPublishers = async (_req: Request, res: Response) => {
-  try {
-    const publishers = await Publisher.find().select("-__v").sort({ name: 1 });
-    res.json(publishers);
-  } catch (err) {
-    return serverErrorResponse(res, err);
-  }
+  res.json(await Publisher.find().select("-__v").sort({ name: 1 }));
 };
 
+/** A duplicate name is rejected by the unique index (409 from the error handler). */
 export const createPublisher = async (req: TypedRequest<PublisherBody>, res: Response) => {
-  try {
-    const { name } = req.body;
-
-    const existingPublisher = await Publisher.findOne({ name });
-    if (existingPublisher) {
-      return validationErrorResponse(res, "Nhãn hiệu này đã tồn tại");
-    }
-
-    const publisher = new Publisher({ name });
-    await publisher.save();
-
-    setImmediate(() => void revalidateFrontend("publishers"));
-
-    res.json(publisher);
-  } catch (err) {
-    return serverErrorResponse(res, err);
-  }
+  const publisher = await Publisher.create({ name: req.body.name });
+  res.status(201).json(publisher);
 };
 
+/** Publisher names render on the ebook pages, so a rename rebuilds those. */
 export const updatePublisher = async (req: TypedRequest<PublisherBody>, res: Response) => {
-  try {
-    const { name } = req.body;
-
-    const existingPublisher = await Publisher.findOne({
-      name,
-      _id: { $ne: req.params.id },
-    });
-    if (existingPublisher) {
-      return validationErrorResponse(res, "Nhãn hiệu này đã tồn tại");
-    }
-
-    const publisher = await Publisher.findByIdAndUpdate(req.params.id, { name }, { new: true });
-
-    if (!publisher) {
-      return notFoundResponse(res, "nhãn hiệu");
-    }
-
-    setImmediate(() => void revalidateFrontend("publishers"));
-
-    res.json(publisher);
-  } catch (err) {
-    if (handleObjectIdError(err, res, "nhãn hiệu")) {
-      return;
-    }
-    return serverErrorResponse(res, err);
-  }
+  const publisher = await Publisher.findByIdAndUpdate(req.params.id, { name: req.body.name }, { new: true, runValidators: true });
+  if (!publisher) throw notFound("nhãn hiệu");
+  revalidateFrontend("ebooks");
+  res.json(publisher);
 };
 
 export const deletePublisher = async (req: Request, res: Response) => {
-  try {
-    const publisher = await Publisher.findById(req.params.id);
-    if (!publisher) {
-      return notFoundResponse(res, "nhãn hiệu");
-    }
-
-    // Block deletion if any ebook still references it (avoid orphans)
-    const inUse = await Ebook.exists({ publisher: req.params.id });
-    if (inUse) {
-      return validationErrorResponse(res, "Không thể xóa: nhãn hiệu vẫn đang được dùng bởi ebook");
-    }
-
-    await Publisher.findByIdAndDelete(req.params.id);
-
-    setImmediate(() => void revalidateFrontend("publishers"));
-
-    res.json({ msg: "Nhãn hiệu đã được xóa" });
-  } catch (err) {
-    if (handleObjectIdError(err, res, "nhãn hiệu")) {
-      return;
-    }
-    return serverErrorResponse(res, err);
-  }
+  if (await Ebook.exists({ publisher: req.params.id })) throw badRequest("Không thể xóa: nhãn hiệu vẫn đang được dùng bởi ebook");
+  const publisher = await Publisher.findByIdAndDelete(req.params.id);
+  if (!publisher) throw notFound("nhãn hiệu");
+  res.json({ msg: "Đã xóa nhãn hiệu" });
 };

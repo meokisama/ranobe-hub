@@ -2,6 +2,7 @@
 
 import { useCallback, useMemo, useState } from "react";
 import { AnimatePresence } from "motion/react";
+import { sortByDate } from "@/lib/sort";
 import type { Ebook } from "@/lib/types";
 import { BookDetail } from "./book-detail";
 import { Hero } from "./hero";
@@ -27,10 +28,7 @@ export function HomeShelf({ ebooks }: { ebooks: Ebook[] }) {
 
   const newest = useMemo(
     () =>
-      ebooks
-        .slice()
-        .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
-        .slice(0, RING_SIZE),
+      sortByDate(ebooks, "desc", (b) => b.createdAt).slice(0, RING_SIZE),
     [ebooks],
   );
 
@@ -52,7 +50,8 @@ export function HomeShelf({ ebooks }: { ebooks: Ebook[] }) {
 
   return (
     <>
-      <Splash ready={heroReady} onLift={lift} />
+      {/* With no books there is no ring to wait for. */}
+      <Splash ready={heroReady || newest.length === 0} onLift={lift} />
       <Hero books={newest} total={ebooks.length} onOpen={openFromRing} play={splashSkipped || lifted} onReady={markReady} />
       <Library ebooks={ebooks} onOpen={openFromLibrary} />
       <AnimatePresence>

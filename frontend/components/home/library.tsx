@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, ChevronDown, Search, X } from "lucide-react";
 import type { Ebook } from "@/lib/types";
 import { useFuzzySearch, type FuzzyKey } from "@/lib/fuzzy-search";
+import { sortByDate } from "@/lib/sort";
 import { kanjiNumber } from "@/lib/site";
 import { SectionHeading } from "@/components/site/section-heading";
 import { BookCard } from "./book-card";
@@ -25,11 +26,6 @@ const SORTS: { key: SortKey; label: string }[] = [
   { key: "title", label: "Tên sách" },
 ];
 
-function time(value: string | undefined) {
-  const ms = value ? new Date(value).getTime() : NaN;
-  return Number.isNaN(ms) ? 0 : ms;
-}
-
 interface LibraryProps {
   ebooks: Ebook[];
   /** Opens the detail view for `id`, with `list` as the prev/next order. */
@@ -48,7 +44,7 @@ export function Library({ ebooks, onOpen }: LibraryProps) {
 
   // Accession numbers: oldest upload is № 001.
   const numbers = useMemo(() => {
-    const ordered = ebooks.slice().sort((a, b) => time(a.createdAt) - time(b.createdAt));
+    const ordered = sortByDate(ebooks, "asc", (b) => b.createdAt);
     return new Map(ordered.map((b, i) => [b._id, i + 1]));
   }, [ebooks]);
 
@@ -77,7 +73,9 @@ export function Library({ ebooks, onOpen }: LibraryProps) {
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
       const typing = target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable);
-      if (event.key === "/" && !typing && !event.ctrlKey && !event.metaKey) {
+      // The search box sits behind any open dialog.
+      const modalOpen = document.querySelector('[aria-modal="true"]') !== null;
+      if (event.key === "/" && !typing && !modalOpen && !event.ctrlKey && !event.metaKey) {
         event.preventDefault();
         searchRef.current?.focus();
         searchRef.current?.select();
@@ -111,11 +109,9 @@ export function Library({ ebooks, onOpen }: LibraryProps) {
   const results = useMemo(() => {
     // With a query and the default sort, keep the fuzzy relevance order.
     if (query.trim() && sort === "added") return matched;
-    const list = matched.slice();
-    if (sort === "added") list.sort((a, b) => time(b.createdAt) - time(a.createdAt));
-    else if (sort === "release") list.sort((a, b) => time(b.releaseDate) - time(a.releaseDate));
-    else list.sort((a, b) => a.name.localeCompare(b.name, "ja"));
-    return list;
+    if (sort === "added") return sortByDate(matched, "desc", (b) => b.createdAt);
+    if (sort === "release") return sortByDate(matched, "desc", (b) => b.releaseDate);
+    return matched.slice().sort((a, b) => a.name.localeCompare(b.name, "ja"));
   }, [matched, sort, query]);
 
   const visible = results.slice(0, shown);

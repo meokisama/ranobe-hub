@@ -1,36 +1,21 @@
 "use client";
 
-import { useState, useMemo } from "react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { readerUrl } from "@/lib/site";
-import { META_CELL, NAME_CELL, RowActions } from "./row-actions";
-import { Konorano } from "@/lib/types";
-import { api } from "@/lib/api";
-import { toast } from "sonner";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import Image from "next/image";
-import Link from "next/link";
-import { ContentFilters } from "@/components/common/content-filters";
 import { Pagination } from "@/components/ui/pagination";
-import { useFuzzySearch, type FuzzyKey } from "@/lib/fuzzy-search";
+import { ContentFilters } from "@/components/admin/content-filters";
+import type { FuzzyKey } from "@/lib/fuzzy-search";
 import { formatDateVi } from "@/lib/format";
-import { sortByDate, type SortOrder } from "@/lib/sort";
+import { readerUrl } from "@/lib/site";
+import type { Konorano } from "@/lib/types";
+import { CoverCell, META_CELL, NAME_CELL, RowActions } from "./row-actions";
+import { useAdminList } from "./use-admin-list";
+import { useDeleteConfirm } from "./use-delete-confirm";
 
-const ITEMS_PER_PAGE = 10;
-
-const KONORANO_SEARCH_KEYS: ReadonlyArray<FuzzyKey<Konorano>> = [
+const SEARCH_KEYS: ReadonlyArray<FuzzyKey<Konorano>> = [
   { name: "name", weight: 3 },
   { name: "author", weight: 1 },
 ];
+const releaseDate = (k: Konorano) => k.releaseDate;
 
 interface KonoranoTableProps {
   konoranos: Konorano[];
@@ -39,132 +24,70 @@ interface KonoranoTableProps {
 }
 
 export function KonoranoTable({ konoranos, onEdit, onDeleteSuccess }: KonoranoTableProps) {
-  const [searchQuery, setSearchQuery] = useState("");
-  const [sortOrder, setSortOrder] = useState<SortOrder>("desc");
-  const [currentPage, setCurrentPage] = useState(1);
-  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
-  const [konoranoToDelete, setKonoranoToDelete] = useState<Konorano | null>(null);
-  const [isDeleting, setIsDeleting] = useState(false);
-
-  const filteredKonoranos = useFuzzySearch(konoranos, searchQuery, KONORANO_SEARCH_KEYS);
-
-  // A query already ranks by relevance; only sort by date when browsing.
-  const sortedKonoranos = useMemo(
-    () => (searchQuery.trim() ? filteredKonoranos : sortByDate(filteredKonoranos, sortOrder, (k) => k.releaseDate)),
-    [filteredKonoranos, searchQuery, sortOrder],
-  );
-
-  const totalPages = Math.ceil(sortedKonoranos.length / ITEMS_PER_PAGE);
-  const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
-  const currentKonoranos = sortedKonoranos.slice(startIndex, startIndex + ITEMS_PER_PAGE);
-
-  const openDeleteDialog = (konorano: Konorano) => {
-    setKonoranoToDelete(konorano);
-    setDeleteDialogOpen(true);
-  };
-
-  const handleDelete = async () => {
-    if (!konoranoToDelete) return;
-
-    try {
-      setIsDeleting(true);
-      await api.delete(`/konoranos/${konoranoToDelete._id}`);
-      toast.success("Xóa thành công", {
-        description: `Đã xóa "${konoranoToDelete.name}" khỏi thư viện`,
-      });
-      onDeleteSuccess();
-    } catch (error) {
-      console.error("Lỗi khi xóa konorano:", error);
-      toast.error("Không xóa được", {
-        description: "Không thể xóa konorano. Vui lòng thử lại sau.",
-      });
-    } finally {
-      setIsDeleting(false);
-      setDeleteDialogOpen(false);
-      setKonoranoToDelete(null);
-    }
-  };
+  const { setQuery, setOrder, resetPage, page, totalPages, pageItems, attachTop, goToPage } = useAdminList(konoranos, SEARCH_KEYS, releaseDate);
+  const { requestDelete, dialog } = useDeleteConfirm<Konorano>({ endpoint: "/konoranos", noun: "sách", onDeleted: onDeleteSuccess });
 
   return (
-    <div className="space-y-4">
+    <div ref={attachTop} className="space-y-4">
       {/* Nothing to filter through yet, so the toolbar would just be noise. */}
       {konoranos.length > 0 && (
-        <ContentFilters contentType="konorano" onSearch={setSearchQuery} onSort={setSortOrder} onFilterChange={() => setCurrentPage(1)} />
+        <ContentFilters contentType="konorano" onSearch={setQuery} onSort={setOrder} onFilterChange={resetPage} />
       )}
 
-      <div>
-        <Table>
-          <TableHeader>
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead className="w-[80px]">Bìa</TableHead>
+            <TableHead>Tên sách</TableHead>
+            <TableHead>Tác giả</TableHead>
+            <TableHead className="text-center">Ngày phát hành</TableHead>
+            <TableHead className="w-[350px] max-w-[350px]">Link bản dịch</TableHead>
+            <TableHead className="text-end">Thao tác</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {pageItems.length === 0 ? (
             <TableRow>
-              <TableHead className="w-[80px]">Bìa</TableHead>
-              <TableHead>Tên sách</TableHead>
-              <TableHead>Tác giả</TableHead>
-              <TableHead className="text-center">Ngày phát hành</TableHead>
-              <TableHead className="w-[350px] max-w-[350px]">Link bản dịch</TableHead>
-              <TableHead className="text-end">Thao tác</TableHead>
+              <TableCell colSpan={6} className="py-12 text-center text-muted-foreground">
+                {konoranos.length === 0 ? "Chưa có sách nào trong thư viện" : "Không có dữ liệu"}
+              </TableCell>
             </TableRow>
-          </TableHeader>
-          <TableBody>
-            {currentKonoranos.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={6} className="py-12 text-center text-muted-foreground">
-                  {konoranos.length === 0 ? "Chưa có sách nào trong thư viện" : "Không có dữ liệu"}
+          ) : (
+            pageItems.map((konorano) => (
+              <TableRow key={konorano._id}>
+                <TableCell>
+                  <CoverCell coverImage={konorano.coverImage} name={konorano.name} />
+                </TableCell>
+                <TableCell lang="ja" className={NAME_CELL}>
+                  {konorano.name}
+                </TableCell>
+                <TableCell lang="ja" className={META_CELL}>
+                  {konorano.author}
+                </TableCell>
+                <TableCell className="text-center font-label text-xs tabular-nums text-muted-foreground">{formatDateVi(konorano.releaseDate)}</TableCell>
+                <TableCell className="max-w-[350px]">
+                  <a
+                    href={konorano.viURL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="block truncate text-muted-foreground underline decoration-shu/50 underline-offset-4 hover:text-foreground"
+                    title={konorano.viURL}
+                  >
+                    {konorano.viURL}
+                  </a>
+                </TableCell>
+                <TableCell className="text-end">
+                  <RowActions readHref={readerUrl(konorano.filePath)} onEdit={() => onEdit(konorano)} onDelete={() => requestDelete(konorano)} />
                 </TableCell>
               </TableRow>
-            ) : (
-              currentKonoranos.map((konorano) => (
-                <TableRow key={konorano._id}>
-                  <TableCell>
-                    <div className="relative h-12 w-9 overflow-hidden rounded">
-                      <Image
-                        src={`${process.env.NEXT_PUBLIC_API_URL}/uploads/covers/${konorano.coverImage}`}
-                        alt={konorano.name}
-                        fill
-                        sizes="36px"
-                        className="object-cover"
-                      />
-                    </div>
-                  </TableCell>
-                  <TableCell lang="ja" className={NAME_CELL}>{konorano.name}</TableCell>
-                  <TableCell lang="ja" className={META_CELL}>{konorano.author}</TableCell>
-                  <TableCell className="text-center font-label text-xs tabular-nums text-muted-foreground">{formatDateVi(konorano.releaseDate)}</TableCell>
-                  <TableCell className="max-w-[350px]">
-                    <Link href={konorano.viURL} target="_blank" className="block truncate text-muted-foreground underline decoration-shu/50 underline-offset-4 hover:text-foreground" title={konorano.viURL}>
-                      {konorano.viURL}
-                    </Link>
-                  </TableCell>
-                  <TableCell className="text-end">
-                    <RowActions readHref={readerUrl(konorano.filePath)} onEdit={() => onEdit(konorano)} onDelete={() => openDeleteDialog(konorano)} />
-                  </TableCell>
-                </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-      </div>
+            ))
+          )}
+        </TableBody>
+      </Table>
 
-      {totalPages > 1 && (
-        <div className="mt-4">
-          <Pagination currentPage={currentPage} totalPages={totalPages} onPageChange={setCurrentPage} />
-        </div>
-      )}
+      {totalPages > 1 && <Pagination currentPage={page} totalPages={totalPages} onPageChange={goToPage} />}
 
-      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Xác nhận xóa</AlertDialogTitle>
-            <AlertDialogDescription>
-              Bạn có chắc chắn muốn xóa &quot;{konoranoToDelete?.name}&quot;? Hành động này không thể hoàn tác.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={isDeleting}>Hủy</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDelete} disabled={isDeleting} className="bg-destructive text-white hover:bg-destructive/90">
-              {isDeleting ? "Đang xóa..." : "Xóa"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      {dialog}
     </div>
   );
 }

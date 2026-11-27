@@ -3,10 +3,10 @@
 import { AdminResourcePage } from "@/components/admin/admin-resource-page";
 import { HakoForm } from "@/components/admin/hako-form";
 import { HakoTable } from "@/components/admin/hako-table";
-import { api } from "@/lib/api";
+import { loadAll } from "@/lib/api";
 import { Hako } from "@/lib/types";
 
-const loadHakos = async (): Promise<Hako[]> => (await api.get("/hakos?limit=5000")).data.hakos ?? [];
+const loadHakos = () => loadAll<Hako>("/hakos", "hakos");
 
 export default function HakoAdminPage() {
   return (

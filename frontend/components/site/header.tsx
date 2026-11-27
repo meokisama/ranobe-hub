@@ -7,6 +7,7 @@ import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import { ArrowUpRight } from "lucide-react";
 import { SITE } from "@/lib/site";
+import { EASE } from "@/lib/motion";
 
 const NAV = [
   { href: "/#library", label: "Thư viện", kanji: "壱", match: (path: string) => path === "/" },
@@ -15,7 +16,6 @@ const NAV = [
   { href: "/aozora", label: "Aozora", kanji: "四", match: (path: string) => path.startsWith("/aozora") },
 ];
 
-const EASE = [0.16, 1, 0.3, 1] as const;
 
 export function SiteHeader() {
   const pathname = usePathname();

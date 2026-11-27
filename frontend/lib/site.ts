@@ -1,4 +1,9 @@
-const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
+import type { Hako } from "./types";
+
+export const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
+
+/** Largest `limit` the backend accepts (validatePagination). */
+export const MAX_PAGE_SIZE = 10000;
 
 export const SITE = {
   name: "Ranobe Hub",
@@ -29,9 +34,12 @@ export function readerUrl(filePath: string): string {
   return `${API_BASE}/reader?book=${filePath.replace(/\.epub$/i, "")}`;
 }
 
-/** Opens any epub URL (e.g. the Hako mirror on R2) in the Aozora web reader. */
-export function readerUrlForEpub(epubUrl: string): string {
-  return `${API_BASE}/reader?book=${epubUrl}`;
+const HAKO_EPUB_MIRROR = "https://r2.ranobe.vn/hako/epub";
+
+/** Opens a Hako's R2 mirror in the Aozora web reader; null when it has no EPUB. */
+export function hakoReaderUrl(hako: Pick<Hako, "hakoId" | "epub">): string | null {
+  if (!hako.hakoId || !hako.epub) return null;
+  return `${API_BASE}/reader?book=${encodeURIComponent(`${HAKO_EPUB_MIRROR}/${hako.hakoId}.epub`)}`;
 }
 
 export const AOZORA_WEB_URL = `${API_BASE}/reader`;

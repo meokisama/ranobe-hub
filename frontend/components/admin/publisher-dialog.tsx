@@ -16,19 +16,11 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Edit, Trash2, Plus, Tag, Loader2, Building2, X, Check, Inbox } from "lucide-react";
-import { api } from "@/lib/api";
-import { Publisher } from "@/lib/types";
+import { api, apiErrorMessage } from "@/lib/api";
+import { loadPublishers } from "@/lib/publishers";
+import type { Publisher } from "@/lib/types";
+import { useDeleteConfirm } from "./use-delete-confirm";
 
 const formSchema = z.object({
   name: z.string().min(1, { message: "Tên nhãn hiệu không được để trống" }),
@@ -44,8 +36,6 @@ export function PublisherDialog({ onClose }: PublisherDialogProps) {
   const [editingPublisher, setEditingPublisher] = useState<Publisher | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const [publisherToDelete, setPublisherToDelete] = useState<Publisher | null>(null);
-  const [isDeleting, setIsDeleting] = useState(false);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -57,13 +47,9 @@ export function PublisherDialog({ onClose }: PublisherDialogProps) {
   const fetchPublishers = async () => {
     try {
       setIsLoading(true);
-      const response = await api.get("/publishers");
-      setPublishers(response.data);
+      setPublishers(await loadPublishers());
     } catch (error) {
-      console.error("Lỗi khi lấy danh sách nhãn hiệu:", error);
-      toast.error("Không tải được nhãn hiệu", {
-        description: "Không thể lấy danh sách nhãn hiệu. Vui lòng thử lại sau.",
-      });
+      toast.error("Không tải được nhãn hiệu", { description: apiErrorMessage(error, "Vui lòng thử lại sau.") });
     } finally {
       setIsLoading(false);
     }
@@ -87,12 +73,12 @@ export function PublisherDialog({ onClose }: PublisherDialogProps) {
 
       if (editingPublisher) {
         await api.put(`/publishers/${editingPublisher._id}`, values);
-        toast.success("Cập nhật thành công", {
+        toast.success("Đã cập nhật", {
           description: `Đã cập nhật nhãn hiệu "${values.name}"`,
         });
       } else {
         await api.post("/publishers", values);
-        toast.success("Thêm mới thành công", {
+        toast.success("Đã thêm", {
           description: `Đã thêm nhãn hiệu "${values.name}"`,
         });
       }
@@ -101,10 +87,7 @@ export function PublisherDialog({ onClose }: PublisherDialogProps) {
       setEditingPublisher(null);
       void fetchPublishers();
     } catch (error) {
-      console.error("Lỗi khi lưu nhãn hiệu:", error);
-      toast.error("Không lưu được", {
-        description: "Không thể lưu thông tin nhãn hiệu. Vui lòng thử lại sau.",
-      });
+      toast.error("Không lưu được", { description: apiErrorMessage(error, "Không thể lưu nhãn hiệu. Vui lòng thử lại sau.") });
     } finally {
       setIsSubmitting(false);
     }
@@ -120,39 +103,25 @@ export function PublisherDialog({ onClose }: PublisherDialogProps) {
     form.reset();
   };
 
-  const confirmDelete = async () => {
-    if (!publisherToDelete) return;
-    try {
-      setIsDeleting(true);
-      await api.delete(`/publishers/${publisherToDelete._id}`);
-      toast.success("Xóa thành công", {
-        description: `Đã xóa nhãn hiệu "${publisherToDelete.name}"`,
-      });
-      if (editingPublisher?._id === publisherToDelete._id) {
-        cancelEdit();
-      }
+  const { requestDelete, dialog: deleteDialog } = useDeleteConfirm<Publisher>({
+    endpoint: "/publishers",
+    noun: "nhãn hiệu",
+    onDeleted: (publisher) => {
+      if (editingPublisher?._id === publisher._id) cancelEdit();
       void fetchPublishers();
-    } catch (error) {
-      console.error("Lỗi khi xóa nhãn hiệu:", error);
-      toast.error("Không xóa được", {
-        description: "Không thể xóa nhãn hiệu. Vui lòng thử lại sau.",
-      });
-    } finally {
-      setIsDeleting(false);
-      setPublisherToDelete(null);
-    }
-  };
+    },
+  });
 
   return (
     <>
       <Dialog open={isOpen} onOpenChange={handleOpenChange}>
         <DialogTrigger asChild>
-          <Button variant="outline">
+          <Button variant="outline" aria-label="Quản lý nhãn hiệu" className="shrink-0">
             <Plus className="h-4 w-4" />
-            Quản lý nhãn hiệu
+            <span className="hidden sm:inline">Quản lý nhãn hiệu</span>
           </Button>
         </DialogTrigger>
-        <DialogContent className="flex max-h-[90vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl">
+        <DialogContent className="flex max-h-[calc(100dvh-2rem)] flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl">
           <DialogHeader className="border-b px-6 py-4">
             <div className="flex items-center gap-3">
               <div className="flex size-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
@@ -179,7 +148,14 @@ export function PublisherDialog({ onClose }: PublisherDialogProps) {
               )}
             </div>
             <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-2 sm:flex-row">
+              <form
+                // This dialog renders inside the ebook form; React submit events bubble through portals.
+                onSubmit={(event) => {
+                  event.stopPropagation();
+                  void form.handleSubmit(onSubmit)(event);
+                }}
+                className="flex flex-col gap-2 sm:flex-row"
+              >
                 <FormField
                   control={form.control}
                   name="name"
@@ -286,7 +262,7 @@ export function PublisherDialog({ onClose }: PublisherDialogProps) {
                             size="icon"
                             variant="ghost"
                             className="h-8 w-8 text-destructive hover:bg-destructive/10 hover:text-destructive"
-                            onClick={() => setPublisherToDelete(publisher)}
+                            onClick={() => requestDelete(publisher)}
                             title="Xóa"
                           >
                             <Trash2 className="h-4 w-4" />
@@ -302,22 +278,7 @@ export function PublisherDialog({ onClose }: PublisherDialogProps) {
         </DialogContent>
       </Dialog>
 
-      <AlertDialog open={!!publisherToDelete} onOpenChange={(open) => !open && setPublisherToDelete(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Xác nhận xóa</AlertDialogTitle>
-            <AlertDialogDescription>
-              Bạn có chắc chắn muốn xóa nhãn hiệu &quot;{publisherToDelete?.name}&quot;? Hành động này không thể hoàn tác.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={isDeleting}>Hủy</AlertDialogCancel>
-            <AlertDialogAction onClick={confirmDelete} disabled={isDeleting} className="bg-destructive text-white hover:bg-destructive/90">
-              {isDeleting ? "Đang xóa..." : "Xóa"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      {deleteDialog}
     </>
   );
 }

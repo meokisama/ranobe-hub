@@ -3,10 +3,10 @@
 import { AdminResourcePage } from "@/components/admin/admin-resource-page";
 import { KonoranoForm } from "@/components/admin/konorano-form";
 import { KonoranoTable } from "@/components/admin/konorano-table";
-import { api } from "@/lib/api";
+import { loadAll } from "@/lib/api";
 import { Konorano } from "@/lib/types";
 
-const loadKonoranos = async (): Promise<Konorano[]> => (await api.get("/konoranos?limit=1000")).data.konoranos ?? [];
+const loadKonoranos = () => loadAll<Konorano>("/konoranos", "konoranos");
 
 export default function KonoranoAdminPage() {
   return (

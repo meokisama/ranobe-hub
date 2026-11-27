@@ -55,40 +55,41 @@ interface SplashProps {
 export function Splash({ ready, onLift }: SplashProps) {
   const skipped = useSplashSkipped();
   const serverMarkup = useServerMarkup();
-  const [phase, setPhase] = useState<"in" | "lifting" | "gone">("in");
-  const latest = useRef({ ready, onLift });
+  const [minElapsed, setMinElapsed] = useState(false);
+  const [timedOut, setTimedOut] = useState(false);
+  const [gone, setGone] = useState(false);
+  const onLiftRef = useRef(onLift);
+  const lifting = (minElapsed && ready) || timedOut;
 
   useEffect(() => {
-    latest.current = { ready, onLift };
-  }, [ready, onLift]);
+    onLiftRef.current = onLift;
+  }, [onLift]);
 
   useEffect(() => {
     if (skipped) return;
-    const start = performance.now();
-    let done: ReturnType<typeof setTimeout> | undefined;
-    const poll = setInterval(() => {
-      const elapsed = performance.now() - start;
-      if ((elapsed >= MIN_MS && latest.current.ready) || elapsed >= MAX_MS) {
-        clearInterval(poll);
-        setPhase("lifting");
-        latest.current.onLift();
-        done = setTimeout(() => {
-          skip = true;
-          setPhase("gone");
-        }, LIFT_MS);
-      }
-    }, 50);
+    const min = setTimeout(() => setMinElapsed(true), MIN_MS);
+    const max = setTimeout(() => setTimedOut(true), MAX_MS);
     return () => {
-      clearInterval(poll);
-      clearTimeout(done);
+      clearTimeout(min);
+      clearTimeout(max);
     };
   }, [skipped]);
 
-  if (skipped || phase === "gone") return null;
+  useEffect(() => {
+    if (skipped || !lifting) return;
+    onLiftRef.current();
+    const done = setTimeout(() => {
+      skip = true;
+      setGone(true);
+    }, LIFT_MS);
+    return () => clearTimeout(done);
+  }, [skipped, lifting]);
+
+  if (skipped || gone) return null;
 
   return (
     <>
-      <div id="splash" aria-hidden suppressHydrationWarning className={`splash ${phase === "lifting" ? "splash-lifting" : ""}`}>
+      <div id="splash" aria-hidden suppressHydrationWarning className={`splash ${lifting ? "splash-lifting" : ""}`}>
         <div className="splash-seal">
           <svg viewBox="0 0 64 64" className="size-24 sm:size-28">
             <rect width="64" height="64" rx="12" fill="#d9481c" />

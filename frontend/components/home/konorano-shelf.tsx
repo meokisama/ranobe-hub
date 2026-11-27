@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { ArrowUpRight } from "lucide-react";
+import { sortByDate } from "@/lib/sort";
 import type { Konorano } from "@/lib/types";
 import { coverUrl, formatDotDate, readerUrl } from "@/lib/site";
 import { trackRead } from "@/lib/track";
@@ -19,7 +20,7 @@ function editionYear(item: Konorano): string {
 export function KonoranoShelf({ items }: { items: Konorano[] }) {
   if (items.length === 0) return null;
 
-  const sorted = items.slice().sort((a, b) => new Date(b.releaseDate).getTime() - new Date(a.releaseDate).getTime());
+  const sorted = sortByDate(items, "desc", (k) => k.releaseDate);
 
   return (
     <section id="konorano" className="relative scroll-mt-16 overflow-hidden bg-sumi py-24 text-paper lg:py-40">
@@ -74,7 +75,7 @@ export function KonoranoShelf({ items }: { items: Konorano[] }) {
                 <span aria-hidden className="book-hinge absolute inset-0" />
               </a>
 
-              <h3 lang="ja" className="mt-5 font-mincho text-[15px] font-bold leading-[1.6] text-paper">
+              <h3 lang="ja" className="mt-5 line-clamp-2 font-mincho text-[15px] font-bold leading-[1.6] text-paper">
                 {item.name}
               </h3>
               <p className="mt-1 font-label text-[10px] uppercase tracking-[0.2em] text-paper/50">

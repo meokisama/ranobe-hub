@@ -2,9 +2,12 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Loader2, PlusCircle } from "lucide-react";
+import { toast } from "sonner";
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { apiErrorMessage } from "@/lib/api";
+import { FormBusyContext } from "./use-resource-submit";
 
 interface AdminResourcePageProps<T> {
   title: string;
@@ -29,6 +32,8 @@ export function AdminResourcePage<T>({ title, description, addLabel, load, rende
   const [items, setItems] = useState<T[]>([]);
   const [selected, setSelected] = useState<T | null>(null);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [formBusy, setFormBusy] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
 
@@ -39,16 +44,22 @@ export function AdminResourcePage<T>({ title, description, addLabel, load, rende
     let cancelled = false;
     load()
       .then((list) => {
-        if (!cancelled) setItems(list);
+        if (cancelled) return;
+        setItems(list);
+        setFailed(false);
       })
-      .catch((err) => console.error(`Lỗi khi tải danh sách ${title}:`, err))
+      .catch((error) => {
+        if (cancelled) return;
+        setFailed(true);
+        toast.error("Không tải được dữ liệu", { description: apiErrorMessage(error, "Vui lòng thử lại sau.") });
+      })
       .finally(() => {
         if (!cancelled) setLoading(false);
       });
     return () => {
       cancelled = true;
     };
-  }, [load, title, reloadKey]);
+  }, [load, reloadKey]);
 
   const closeForm = useCallback(() => {
     setShowForm(false);
@@ -79,7 +90,21 @@ export function AdminResourcePage<T>({ title, description, addLabel, load, rende
         }
       />
 
-      {loading && items.length === 0 ? (
+      {failed && items.length === 0 ? (
+        <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3 text-sm text-muted-foreground">
+          Không tải được danh sách.
+          <Button
+            variant="outline"
+            onClick={() => {
+              setFailed(false);
+              setLoading(true);
+              refresh();
+            }}
+          >
+            Thử lại
+          </Button>
+        </div>
+      ) : loading && items.length === 0 ? (
         <div className="flex min-h-[50vh] items-center justify-center">
           <div className="flex flex-col items-center gap-3 text-muted-foreground">
             <Loader2 className="h-5 w-5 animate-spin" />
@@ -90,8 +115,11 @@ export function AdminResourcePage<T>({ title, description, addLabel, load, rende
         renderTable(items, openForm, refresh)
       )}
 
-      <Dialog open={showForm} onOpenChange={setShowForm}>
-        <DialogContent>{showForm && renderForm(selected, handleSuccess, closeForm)}</DialogContent>
+      {/* Closing mid-upload would unmount the form and hide the request's outcome. */}
+      <Dialog open={showForm} onOpenChange={(open) => !open && !formBusy && closeForm()}>
+        <DialogContent>
+          <FormBusyContext.Provider value={setFormBusy}>{showForm && renderForm(selected, handleSuccess, closeForm)}</FormBusyContext.Provider>
+        </DialogContent>
       </Dialog>
     </div>
   );

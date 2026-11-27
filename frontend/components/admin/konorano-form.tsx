@@ -1,24 +1,19 @@
 "use client";
+
 import { useState } from "react";
 import { z } from "zod";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Button } from "@/components/ui/button";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
-import { DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { api, apiErrorMessage } from "@/lib/api";
-import { Konorano } from "@/lib/types";
-import Image from "next/image";
-import { extractEpubForForm } from "@/lib/epub-metadata";
+import { DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Form } from "@/components/ui/form";
 import { toDateInputValue } from "@/lib/format";
+import type { Konorano } from "@/lib/types";
+import { CoverPreview, FileField, FormActions, NotifyCheckbox, TextField } from "./book-form-parts";
+import { useBookFiles } from "./use-book-files";
+import { useResourceSubmit } from "./use-resource-submit";
 
-interface KonoranoFormProps {
-  konorano: Konorano | null;
-  onSuccess: () => void;
-  onCancel: () => void;
-}
+const DEFAULT_AUTHOR = "宝島社";
 
 const formSchema = z.object({
   name: z.string().min(1, { message: "Tên sách không được để trống" }),
@@ -29,127 +24,62 @@ const formSchema = z.object({
     .min(1, { message: "Link bản dịch tiếng Việt không được để trống" })
     .pipe(z.url({ message: "Link không hợp lệ" })),
 });
+type FormValues = z.infer<typeof formSchema>;
+
+interface KonoranoFormProps {
+  konorano: Konorano | null;
+  onSuccess: () => void;
+  onCancel: () => void;
+}
 
 export function KonoranoForm({ konorano, onSuccess, onCancel }: KonoranoFormProps) {
-  const [coverFile, setCoverFile] = useState<File | null>(null);
-  const [konoranoFile, setKonoranoFile] = useState<File | null>(null);
-  const [coverPreview, setCoverPreview] = useState<string | null>(
-    konorano ? `${process.env.NEXT_PUBLIC_API_URL}/uploads/covers/${konorano.coverImage}` : null,
-  );
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isParsing, setIsParsing] = useState(false);
   const [notify, setNotify] = useState(true);
+  const { isSubmitting, submit } = useResourceSubmit("/konoranos", "sách");
 
-  const form = useForm<z.infer<typeof formSchema>>({
+  const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      name: konorano?.name || "",
-      author: konorano?.author || "宝島社",
+      name: konorano?.name ?? "",
+      author: konorano?.author ?? DEFAULT_AUTHOR,
       releaseDate: toDateInputValue(konorano?.releaseDate),
-      viURL: konorano?.viURL || "",
+      viURL: konorano?.viURL ?? "",
     },
   });
 
-  const handleCoverChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files[0]) {
-      const file = e.target.files[0];
-      setCoverFile(file);
-
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        if (event.target && typeof event.target.result === "string") {
-          setCoverPreview(event.target.result);
-        }
-      };
-      reader.readAsDataURL(file);
+  // Only fill empty fields so nothing the admin typed is overwritten.
+  const files = useBookFiles(konorano?.coverImage ?? null, (prefill) => {
+    let filled = false;
+    for (const [field, value] of [
+      ["name", prefill.title],
+      ["releaseDate", prefill.releaseDate],
+    ] as const) {
+      if (value && !form.getValues(field)) {
+        form.setValue(field, value, { shouldValidate: true });
+        filled = true;
+      }
     }
+    return filled;
+  });
+
+  const onSubmit = async (values: FormValues) => {
+    if (!konorano && (!files.coverFile || !files.bookFile)) {
+      toast.error("Thiếu file", { description: "Cần cả ảnh bìa và file sách." });
+      return;
+    }
+
+    const data = new FormData();
+    data.append("name", values.name);
+    data.append("author", values.author || DEFAULT_AUTHOR);
+    data.append("releaseDate", values.releaseDate);
+    data.append("viURL", values.viURL);
+    if (files.coverFile) data.append("cover", files.coverFile);
+    if (files.bookFile) data.append("konorano", files.bookFile);
+    if (!konorano) data.append("notify", String(notify));
+
+    if (await submit(konorano?._id, data, values.name)) onSuccess();
   };
 
-  const handleKonoranoFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (!e.target.files || !e.target.files[0]) return;
-    const file = e.target.files[0];
-    setKonoranoFile(file);
-
-    // Auto-fill title/date/cover from the EPUB. PDFs and unreadable EPUBs fall through to manual entry.
-    if (!file.name.toLowerCase().endsWith(".epub")) return;
-    try {
-      setIsParsing(true);
-      const prefill = await extractEpubForForm(file);
-      // Only fill empty fields so we never clobber what the admin already typed
-      // (author keeps its 宝島社 default).
-      if (prefill.title && !form.getValues("name")) form.setValue("name", prefill.title, { shouldValidate: true });
-      if (prefill.author && !form.getValues("author")) form.setValue("author", prefill.author, { shouldValidate: true });
-      if (prefill.releaseDate && !form.getValues("releaseDate")) form.setValue("releaseDate", prefill.releaseDate, { shouldValidate: true });
-      if (prefill.coverFile && !coverFile) {
-        setCoverFile(prefill.coverFile);
-        setCoverPreview(URL.createObjectURL(prefill.coverFile));
-      }
-      if (prefill.title || prefill.releaseDate || prefill.coverFile) {
-        toast.success("Đã tự động điền thông tin từ EPUB", {
-          description: "Kiểm tra lại và chỉnh sửa nếu cần.",
-        });
-      }
-    } catch (error) {
-      console.error("Không đọc được metadata EPUB:", error);
-      // Silent: the admin can still fill everything manually.
-    } finally {
-      setIsParsing(false);
-    }
-  };
-
-  const onSubmit = async (values: z.infer<typeof formSchema>) => {
-    try {
-      setIsSubmitting(true);
-
-      if (!konorano && (!coverFile || !konoranoFile)) {
-        toast.error("Thiếu file", {
-          description: "Vui lòng upload cả ảnh bìa và file sách",
-        });
-        setIsSubmitting(false);
-        return;
-      }
-
-      const formData = new FormData();
-      formData.append("name", values.name);
-      if (values.author) {
-        formData.append("author", values.author);
-      }
-      formData.append("releaseDate", values.releaseDate);
-      formData.append("viURL", values.viURL);
-
-      if (coverFile) {
-        formData.append("cover", coverFile);
-      }
-
-      if (konoranoFile) {
-        formData.append("konorano", konoranoFile);
-      }
-
-      if (!konorano) {
-        formData.append("notify", String(notify));
-      }
-
-      const headers = { "Content-Type": "multipart/form-data" };
-      if (konorano) {
-        await api.put(`/konoranos/${konorano._id}`, formData, { headers });
-        toast.success("Cập nhật thành công", {
-          description: `Đã cập nhật thông tin cho "${values.name}"`,
-        });
-      } else {
-        await api.post("/konoranos", formData, { headers });
-        toast.success("Thêm mới thành công", {
-          description: `Đã thêm "${values.name}" vào thư viện`,
-        });
-      }
-
-      onSuccess();
-    } catch (error) {
-      console.error("Lỗi khi lưu konorano:", error);
-      toast.error("Không lưu được", { description: apiErrorMessage(error, "Không thể lưu thông tin sách. Vui lòng thử lại sau.") });
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
+  const busy = isSubmitting || files.isParsing;
 
   return (
     <>
@@ -159,116 +89,47 @@ export function KonoranoForm({ konorano, onSuccess, onCancel }: KonoranoFormProp
 
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-          <div className="flex flex-col md:flex-row gap-6">
-            <div className="w-full md:w-1/2 space-y-4">
-              <div className="rounded-md h-full border p-2 aspect-[112/159] relative overflow-hidden">
-                {coverPreview ? (
-                  <Image src={coverPreview} alt="Cover preview" fill sizes="(max-width: 768px) 100vw, 50vw" className="object-cover" />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center bg-muted">Chưa có ảnh bìa</div>
-                )}
-              </div>
+          <div className="flex flex-col gap-6 md:flex-row">
+            <div className="w-full md:w-1/2">
+              <CoverPreview src={files.coverPreview} />
             </div>
 
-            <div className="w-full md:w-1/2 space-y-4">
-              <FormField
-                control={form.control}
-                name="name"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Tên sách</FormLabel>
-                    <FormControl>
-                      <Input placeholder="Nhập tên sách" {...field} disabled={isSubmitting} className="font-mincho" />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
+            <div className="min-w-0 flex-1 space-y-4">
+              <TextField control={form.control} name="name" label="Tên sách" placeholder="Nhập tên sách" disabled={isSubmitting} ja />
+              <TextField
                 control={form.control}
                 name="author"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Tác giả</FormLabel>
-                    <FormControl>
-                      <Input placeholder="宝島社" {...field} disabled={isSubmitting} className="font-mincho" />
-                    </FormControl>
-                    <p className="text-xs text-muted-foreground mt-1">Để trống sẽ dùng giá trị mặc định &quot;宝島社&quot;</p>
-                    <FormMessage />
-                  </FormItem>
-                )}
+                label="Tác giả"
+                placeholder={DEFAULT_AUTHOR}
+                hint={`Để trống sẽ dùng "${DEFAULT_AUTHOR}".`}
+                disabled={isSubmitting}
+                ja
+              />
+              <TextField control={form.control} name="releaseDate" label="Ngày phát hành" type="date" disabled={isSubmitting} />
+              <TextField control={form.control} name="viURL" label="Link bản dịch tiếng Việt" type="url" disabled={isSubmitting} />
+
+              <FileField
+                id="cover"
+                label={konorano ? "Thay ảnh bìa (không bắt buộc)" : "Ảnh bìa"}
+                accept="image/*"
+                hint="JPG, PNG hoặc GIF."
+                disabled={isSubmitting}
+                onChange={files.onCoverChange}
+              />
+              <FileField
+                id="konorano"
+                label={konorano ? "Thay file sách (không bắt buộc)" : "File sách"}
+                accept=".epub,.pdf"
+                hint={files.isParsing ? "Đang đọc thông tin từ EPUB..." : "EPUB hoặc PDF. Với EPUB, tên, ngày và ảnh bìa sẽ được điền sẵn."}
+                disabled={busy}
+                onChange={files.onBookChange}
               />
 
-              <FormField
-                control={form.control}
-                name="releaseDate"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Ngày phát hành</FormLabel>
-                    <FormControl>
-                      <Input type="date" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="viURL"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Link bản dịch tiếng Việt</FormLabel>
-                    <FormControl>
-                      <Input {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <div>
-                <FormLabel htmlFor="cover">Ảnh bìa</FormLabel>
-                <Input id="cover" type="file" accept="image/*" onChange={handleCoverChange} disabled={isSubmitting} />
-                <p className="text-xs text-muted-foreground mt-1">{konorano ? "Để trống nếu không muốn thay đổi ảnh bìa" : "Chọn file ảnh bìa"}</p>
-              </div>
-
-              <div>
-                <FormLabel htmlFor="konorano">File sách</FormLabel>
-                <Input id="konorano" type="file" accept=".epub,.pdf" onChange={handleKonoranoFileChange} disabled={isSubmitting || isParsing} />
-                <p className="text-xs text-muted-foreground mt-1">
-                  {isParsing
-                    ? "Đang đọc thông tin từ EPUB..."
-                    : konorano
-                      ? "Để trống nếu không muốn thay đổi file sách · Chọn file EPUB sẽ tự điền tên/ngày/ảnh bìa"
-                      : "Chọn file .epub hoặc .pdf · Chọn file EPUB sẽ tự điền tên/ngày/ảnh bìa"}
-                </p>
-              </div>
-
-              {!konorano && (
-                <label className="flex items-center gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    checked={notify}
-                    onChange={(e) => setNotify(e.target.checked)}
-                    disabled={isSubmitting}
-                    className="size-4 accent-primary"
-                  />
-                  Gửi email thông báo cho người đăng ký
-                </label>
-              )}
+              {!konorano && <NotifyCheckbox checked={notify} onChange={setNotify} disabled={isSubmitting} />}
             </div>
           </div>
 
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={onCancel} disabled={isSubmitting}>
-              Hủy
-            </Button>
-            <Button type="submit" disabled={isSubmitting}>
-              {isSubmitting ? "Đang lưu..." : "Lưu"}
-            </Button>
-          </DialogFooter>
+          <FormActions isSubmitting={busy} isEditing={Boolean(konorano)} onCancel={onCancel} />
         </form>
       </Form>
     </>

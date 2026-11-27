@@ -1,37 +1,23 @@
 "use client";
 
-import { useState, useMemo, useRef } from "react";
+import { useMemo, useState } from "react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Ebook } from "@/lib/types";
-import { api } from "@/lib/api";
-import { toast } from "sonner";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import Image from "next/image";
-import { ContentFilters } from "@/components/common/content-filters";
 import { Pagination } from "@/components/ui/pagination";
-import { useFuzzySearch, type FuzzyKey } from "@/lib/fuzzy-search";
+import { ContentFilters } from "@/components/admin/content-filters";
+import type { FuzzyKey } from "@/lib/fuzzy-search";
 import { formatDateVi } from "@/lib/format";
-import { sortByDate, type SortOrder } from "@/lib/sort";
-import { scrollToRef } from "@/lib/utils";
 import { readerUrl } from "@/lib/site";
-import { META_CELL, NAME_CELL, RowActions } from "./row-actions";
+import type { Ebook } from "@/lib/types";
+import { CoverCell, META_CELL, NAME_CELL, RowActions } from "./row-actions";
+import { useAdminList } from "./use-admin-list";
+import { useDeleteConfirm } from "./use-delete-confirm";
 
-const ITEMS_PER_PAGE = 15;
-
-const EBOOK_SEARCH_KEYS: ReadonlyArray<FuzzyKey<Ebook>> = [
+const SEARCH_KEYS: ReadonlyArray<FuzzyKey<Ebook>> = [
   { name: "name", weight: 3 },
   { name: "author", weight: 1 },
   { name: "illustrator", weight: 1 },
 ];
+const releaseDate = (e: Ebook) => e.releaseDate;
 
 interface EbookTableProps {
   ebooks: Ebook[];
@@ -40,150 +26,78 @@ interface EbookTableProps {
 }
 
 export function EbookTable({ ebooks, onEdit, onDeleteSuccess }: EbookTableProps) {
-  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
-  const [ebookToDelete, setEbookToDelete] = useState<Ebook | null>(null);
-  const [isDeleting, setIsDeleting] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [sortOrder, setSortOrder] = useState<SortOrder>("desc");
-  const [selectedPublisher, setSelectedPublisher] = useState("");
-  const [currentPage, setCurrentPage] = useState(1);
-  const filterRef = useRef<HTMLDivElement>(null);
-
-  const publisherFiltered = useMemo(
-    () => (selectedPublisher ? ebooks.filter((e) => e.publisher._id === selectedPublisher) : ebooks),
-    [ebooks, selectedPublisher],
-  );
-
-  const searchedEbooks = useFuzzySearch(publisherFiltered, searchQuery, EBOOK_SEARCH_KEYS);
-
-  // A query already ranks by relevance; only sort by date when browsing.
-  const sortedEbooks = useMemo(
-    () => (searchQuery.trim() ? searchedEbooks : sortByDate(searchedEbooks, sortOrder, (e) => e.releaseDate)),
-    [searchedEbooks, searchQuery, sortOrder],
-  );
-
-  const totalPages = Math.ceil(sortedEbooks.length / ITEMS_PER_PAGE);
-  const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
-  const currentEbooks = sortedEbooks.slice(startIndex, startIndex + ITEMS_PER_PAGE);
-
-  const handleDelete = async () => {
-    if (!ebookToDelete) return;
-
-    try {
-      setIsDeleting(true);
-      await api.delete(`/ebooks/${ebookToDelete._id}`);
-      toast.success("Xóa thành công", {
-        description: `Đã xóa "${ebookToDelete.name}" khỏi thư viện`,
-      });
-      onDeleteSuccess();
-    } catch (error) {
-      console.error("Lỗi khi xóa ebook:", error);
-      toast.error("Không xóa được", {
-        description: "Không thể xóa ebook. Vui lòng thử lại sau.",
-      });
-    } finally {
-      setIsDeleting(false);
-      setIsDeleteDialogOpen(false);
-      setEbookToDelete(null);
-    }
-  };
-
-  const openDeleteDialog = (ebook: Ebook) => {
-    setEbookToDelete(ebook);
-    setIsDeleteDialogOpen(true);
-  };
-
-  const handlePageChange = (page: number) => {
-    setCurrentPage(page);
-    scrollToRef(filterRef);
-  };
+  const [publisher, setPublisher] = useState("");
+  const byPublisher = useMemo(() => (publisher ? ebooks.filter((e) => e.publisher._id === publisher) : ebooks), [ebooks, publisher]);
+  const { setQuery, setOrder, resetPage, page, totalPages, pageItems, attachTop, goToPage } = useAdminList(byPublisher, SEARCH_KEYS, releaseDate);
+  const { requestDelete, dialog } = useDeleteConfirm<Ebook>({ endpoint: "/ebooks", noun: "ebook", onDeleted: onDeleteSuccess });
 
   return (
     <>
       {/* Nothing to filter through yet, so the toolbar would just be noise. */}
       {ebooks.length > 0 && (
-        <div ref={filterRef}>
+        <div ref={attachTop}>
           <ContentFilters
             contentType="ebook"
-            onSearch={setSearchQuery}
-            onSort={setSortOrder}
-            onPublisherFilter={setSelectedPublisher}
-            onFilterChange={() => setCurrentPage(1)}
+            onSearch={setQuery}
+            onSort={setOrder}
+            onPublisherFilter={setPublisher}
+            onFilterChange={resetPage}
           />
         </div>
       )}
 
-      <div>
-        <Table>
-          <TableHeader>
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead className="w-[80px]">Bìa</TableHead>
+            <TableHead>Tên sách</TableHead>
+            <TableHead>Tác giả</TableHead>
+            <TableHead>Họa sĩ</TableHead>
+            <TableHead className="text-center">Ngày phát hành</TableHead>
+            <TableHead>Nhãn hiệu</TableHead>
+            <TableHead className="text-end">Thao tác</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {pageItems.length === 0 ? (
             <TableRow>
-              <TableHead className="w-[80px]">Bìa</TableHead>
-              <TableHead>Tên sách</TableHead>
-              <TableHead>Tác giả</TableHead>
-              <TableHead>Họa sĩ</TableHead>
-              <TableHead className="text-center">Ngày phát hành</TableHead>
-              <TableHead>Nhãn hiệu</TableHead>
-              <TableHead className="text-end">Thao tác</TableHead>
+              <TableCell colSpan={7} className="py-12 text-center text-muted-foreground">
+                {ebooks.length === 0 ? "Chưa có ebook nào trong thư viện" : "Không có dữ liệu"}
+              </TableCell>
             </TableRow>
-          </TableHeader>
-          <TableBody>
-            {currentEbooks.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={7} className="py-12 text-center text-muted-foreground">
-                  {ebooks.length === 0 ? "Chưa có ebook nào trong thư viện" : "Không có dữ liệu"}
+          ) : (
+            pageItems.map((ebook) => (
+              <TableRow key={ebook._id}>
+                <TableCell>
+                  <CoverCell coverImage={ebook.coverImage} name={ebook.name} />
+                </TableCell>
+                <TableCell lang="ja" className={NAME_CELL}>
+                  {ebook.name}
+                </TableCell>
+                <TableCell lang="ja" className={META_CELL}>
+                  {ebook.author}
+                </TableCell>
+                <TableCell lang="ja" className={META_CELL}>
+                  {ebook.illustrator}
+                </TableCell>
+                <TableCell className="text-center font-label text-xs tabular-nums text-muted-foreground">{formatDateVi(ebook.releaseDate)}</TableCell>
+                <TableCell className="text-sm font-light text-muted-foreground">{ebook.publisher.name}</TableCell>
+                <TableCell className="text-end">
+                  <RowActions readHref={readerUrl(ebook.filePath)} onEdit={() => onEdit(ebook)} onDelete={() => requestDelete(ebook)} />
                 </TableCell>
               </TableRow>
-            ) : (
-              currentEbooks.map((ebook) => (
-                <TableRow key={ebook._id}>
-                  <TableCell>
-                    <div className="relative h-12 w-9 overflow-hidden rounded">
-                      <Image
-                        src={`${process.env.NEXT_PUBLIC_API_URL}/uploads/covers/${ebook.coverImage}`}
-                        alt={ebook.name}
-                        fill
-                        sizes="36px"
-                        className="object-cover"
-                      />
-                    </div>
-                  </TableCell>
-                  <TableCell lang="ja" className={NAME_CELL}>{ebook.name}</TableCell>
-                  <TableCell lang="ja" className={META_CELL}>{ebook.author}</TableCell>
-                  <TableCell lang="ja" className={META_CELL}>{ebook.illustrator}</TableCell>
-                  <TableCell className="text-center font-label text-xs tabular-nums text-muted-foreground">{formatDateVi(ebook.releaseDate)}</TableCell>
-                  <TableCell className="text-sm font-light text-muted-foreground">{ebook.publisher.name}</TableCell>
-                  <TableCell className="text-end">
-                    <RowActions readHref={readerUrl(ebook.filePath)} onEdit={() => onEdit(ebook)} onDelete={() => openDeleteDialog(ebook)} />
-                  </TableCell>
-                </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-      </div>
+            ))
+          )}
+        </TableBody>
+      </Table>
 
       {totalPages > 1 && (
         <div className="mt-8">
-          <Pagination currentPage={currentPage} totalPages={totalPages} onPageChange={handlePageChange} />
+          <Pagination currentPage={page} totalPages={totalPages} onPageChange={goToPage} />
         </div>
       )}
 
-      <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Xác nhận xóa</AlertDialogTitle>
-            <AlertDialogDescription>
-              Bạn có chắc chắn muốn xóa ebook &quot;{ebookToDelete?.name}&quot;? Hành động này không thể hoàn tác.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={isDeleting}>Hủy</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDelete} disabled={isDeleting} className="bg-destructive text-white hover:bg-destructive/90">
-              {isDeleting ? "Đang xóa..." : "Xóa"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      {dialog}
     </>
   );
 }

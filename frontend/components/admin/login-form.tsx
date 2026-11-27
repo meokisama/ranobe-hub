@@ -7,10 +7,9 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowRight, Lock, Loader2 } from "lucide-react";
 import { Form, FormControl, FormField, FormItem, FormMessage } from "@/components/ui/form";
-import { api } from "@/lib/api";
+import { api, apiErrorMessage } from "@/lib/api";
 import { setAdminToken } from "@/lib/auth-cookies";
 import { toast } from "sonner";
-import axios from "axios";
 
 const formSchema = z.object({
   password: z.string().min(1, {
@@ -40,9 +39,7 @@ export function LoginForm() {
       });
       router.push("/admin");
     } catch (error) {
-      const msg = axios.isAxiosError<{ msg?: string }>(error) ? error.response?.data?.msg : undefined;
-      toast.error("Đăng nhập thất bại", { description: msg || "Có lỗi xảy ra" });
-      console.error("Lỗi đăng nhập:", error);
+      toast.error("Đăng nhập thất bại", { description: apiErrorMessage(error, "Có lỗi xảy ra.") });
     } finally {
       setIsLoading(false);
     }
