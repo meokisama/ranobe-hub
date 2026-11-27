@@ -34,7 +34,7 @@ interface KonoranoFormProps {
 
 export function KonoranoForm({ konorano, onSuccess, onCancel }: KonoranoFormProps) {
   const [notify, setNotify] = useState(true);
-  const { isSubmitting, submit } = useResourceSubmit("/konoranos", "sách");
+  const { isSubmitting, progress, submit } = useResourceSubmit("/konoranos", "sách");
 
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
@@ -73,10 +73,9 @@ export function KonoranoForm({ konorano, onSuccess, onCancel }: KonoranoFormProp
     data.append("releaseDate", values.releaseDate);
     data.append("viURL", values.viURL);
     if (files.coverFile) data.append("cover", files.coverFile);
-    if (files.bookFile) data.append("konorano", files.bookFile);
     if (!konorano) data.append("notify", String(notify));
 
-    if (await submit(konorano?._id, data, values.name)) onSuccess();
+    if (await submit(konorano?._id, data, values.name, files.bookFile)) onSuccess();
   };
 
   const busy = isSubmitting || files.isParsing;
@@ -129,7 +128,7 @@ export function KonoranoForm({ konorano, onSuccess, onCancel }: KonoranoFormProp
             </div>
           </div>
 
-          <FormActions isSubmitting={busy} isEditing={Boolean(konorano)} onCancel={onCancel} />
+          <FormActions isSubmitting={busy} isEditing={Boolean(konorano)} onCancel={onCancel} progress={progress} />
         </form>
       </Form>
     </>

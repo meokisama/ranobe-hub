@@ -5,8 +5,8 @@ import { validateKonorano, validateObjectId, validatePagination } from "../middl
 import { bookUpload, discardUploadsOnError } from "../utils/uploads.js";
 
 const router = express.Router();
-// discardUploadsOnError goes first so it also covers files multer saved before a later step failed.
-const upload = [adminAuth, discardUploadsOnError, bookUpload("konorano")];
+// discardUploadsOnError goes first so it also covers files saved before a later step failed.
+const upload = [adminAuth, discardUploadsOnError, ...bookUpload("konorano")];
 
 router.get("/", validatePagination, konoranoController.getAllKonoranos);
 router.get("/:id", validateObjectId, konoranoController.getKonoranoById);

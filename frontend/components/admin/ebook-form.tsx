@@ -36,7 +36,7 @@ export function EbookForm({ ebook, onSuccess, onCancel }: EbookFormProps) {
   const [publishers, setPublishers] = useState<Publisher[]>([]);
   const [publishersVersion, setPublishersVersion] = useState(0);
   const [notify, setNotify] = useState(true);
-  const { isSubmitting, submit } = useResourceSubmit("/ebooks", "ebook");
+  const { isSubmitting, progress, submit } = useResourceSubmit("/ebooks", "ebook");
 
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
@@ -89,10 +89,9 @@ export function EbookForm({ ebook, onSuccess, onCancel }: EbookFormProps) {
     data.append("releaseDate", values.releaseDate);
     data.append("publisher", values.publisher);
     if (files.coverFile) data.append("cover", files.coverFile);
-    if (files.bookFile) data.append("ebook", files.bookFile);
     if (!ebook) data.append("notify", String(notify));
 
-    if (await submit(ebook?._id, data, values.name)) onSuccess();
+    if (await submit(ebook?._id, data, values.name, files.bookFile)) onSuccess();
   };
 
   const busy = isSubmitting || files.isParsing;
@@ -166,7 +165,7 @@ export function EbookForm({ ebook, onSuccess, onCancel }: EbookFormProps) {
             </div>
           </div>
 
-          <FormActions isSubmitting={busy} isEditing={Boolean(ebook)} onCancel={onCancel} />
+          <FormActions isSubmitting={busy} isEditing={Boolean(ebook)} onCancel={onCancel} progress={progress} />
         </form>
       </Form>
     </>

@@ -11,9 +11,10 @@ import adminRoutes from "./routes/adminRoutes.js";
 import publisherRoutes from "./routes/publisherRoutes.js";
 import subscriberRoutes from "./routes/subscriberRoutes.js";
 import readerRoutes from "./routes/readerRoutes.js";
+import adminAuth from "./middleware/adminAuth.js";
 import { apiLimiter } from "./middleware/security.js";
 import { errorHandler, notFoundRoute } from "./middleware/errorHandler.js";
-import { COVERS_DIR, ensureUploadDirs } from "./utils/uploads.js";
+import { COVERS_DIR, ensureUploadDirs, receiveBookPart } from "./utils/uploads.js";
 import { HttpError } from "./utils/httpError.js";
 
 const app = express();
@@ -28,7 +29,7 @@ app.use(
     },
   }),
 );
-// Uploads arrive as multipart through multer; JSON bodies are a few fields.
+// Covers arrive as multipart and books as raw parts; JSON bodies are a few fields.
 app.use(express.json({ limit: "100kb" }));
 app.use(compression());
 
@@ -38,6 +39,7 @@ app.use("/api/ebooks", ebookRoutes);
 app.use("/api/konoranos", konoranoRoutes);
 app.use("/api/hakos", hakoRoutes);
 app.use("/api/admin", adminRoutes);
+app.put("/api/uploads/:id", adminAuth, receiveBookPart);
 app.use("/api/publishers", publisherRoutes);
 app.use("/api/subscribers", subscriberRoutes);
 app.use("/uploads/covers", express.static(COVERS_DIR, { maxAge: "30d", immutable: true }));

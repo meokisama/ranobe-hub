@@ -5,8 +5,8 @@ import { validateEbook, validateObjectId, validatePagination } from "../middlewa
 import { bookUpload, discardUploadsOnError } from "../utils/uploads.js";
 
 const router = express.Router();
-// discardUploadsOnError goes first so it also covers files multer saved before a later step failed.
-const upload = [adminAuth, discardUploadsOnError, bookUpload("ebook")];
+// discardUploadsOnError goes first so it also covers files saved before a later step failed.
+const upload = [adminAuth, discardUploadsOnError, ...bookUpload("ebook")];
 
 router.get("/", validatePagination, ebookController.getAllEbooks);
 router.get("/:id", validateObjectId, ebookController.getEbookById);

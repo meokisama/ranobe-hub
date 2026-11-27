@@ -78,14 +78,22 @@ export function NotifyCheckbox({ checked, onChange, disabled }: { checked: boole
   );
 }
 
-export function FormActions({ isSubmitting, isEditing, onCancel }: { isSubmitting: boolean; isEditing: boolean; onCancel: () => void }) {
+interface FormActionsProps {
+  isSubmitting: boolean;
+  isEditing: boolean;
+  onCancel: () => void;
+  /** Percent of the book file sent so far, while it is uploading. */
+  progress?: number | null;
+}
+
+export function FormActions({ isSubmitting, isEditing, onCancel, progress }: FormActionsProps) {
   return (
     <DialogFooter>
       <Button type="button" variant="outline" onClick={onCancel} disabled={isSubmitting}>
         Hủy
       </Button>
       <Button type="submit" disabled={isSubmitting}>
-        {isSubmitting ? "Đang lưu..." : isEditing ? "Cập nhật" : "Thêm mới"}
+        {typeof progress === "number" ? `Đang tải lên ${progress}%` : isSubmitting ? "Đang lưu..." : isEditing ? "Cập nhật" : "Thêm mới"}
       </Button>
     </DialogFooter>
   );
