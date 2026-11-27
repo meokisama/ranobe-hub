@@ -13,6 +13,13 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+/** The backend's own message (express-validator's first error included), else fallback. */
+export function apiErrorMessage(error: unknown, fallback: string): string {
+  if (!axios.isAxiosError(error)) return fallback;
+  const data = error.response?.data as { msg?: string; errors?: { msg: string }[] } | undefined;
+  return data?.msg || data?.errors?.[0]?.msg || fallback;
+}
+
 // A 401 from anywhere means the token is gone or stale: drop it and bounce to login.
 // Callers can therefore treat every rejection as a plain "request failed".
 api.interceptors.response.use(

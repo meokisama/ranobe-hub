@@ -3,13 +3,12 @@ import { useState } from "react";
 import { z } from "zod";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import axios from "axios";
 import { Button } from "@/components/ui/button";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import { DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { api } from "@/lib/api";
+import { api, apiErrorMessage } from "@/lib/api";
 import { Hako } from "@/lib/types";
 import { toDateInputValue } from "@/lib/format";
 
@@ -82,13 +81,7 @@ export function HakoForm({ hako, onSuccess, onCancel }: HakoFormProps) {
       onSuccess();
     } catch (error) {
       console.error("Lỗi khi lưu hako:", error);
-      let description = "Không thể lưu thông tin sách. Vui lòng thử lại sau.";
-      if (axios.isAxiosError(error)) {
-        const data = error.response?.data as { msg?: string; errors?: { msg: string }[] } | undefined;
-        if (data?.msg) description = data.msg;
-        else if (data?.errors?.[0]?.msg) description = data.errors[0].msg;
-      }
-      toast.error("Lỗi", { description });
+      toast.error("Lỗi", { description: apiErrorMessage(error, "Không thể lưu thông tin sách. Vui lòng thử lại sau.") });
     } finally {
       setIsSubmitting(false);
     }

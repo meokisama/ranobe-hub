@@ -8,7 +8,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import { DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { api } from "@/lib/api";
+import { api, apiErrorMessage } from "@/lib/api";
 import { Konorano } from "@/lib/types";
 import Image from "next/image";
 import { extractEpubForForm } from "@/lib/epub-metadata";
@@ -145,9 +145,7 @@ export function KonoranoForm({ konorano, onSuccess, onCancel }: KonoranoFormProp
       onSuccess();
     } catch (error) {
       console.error("Lỗi khi lưu konorano:", error);
-      toast.error("Lỗi", {
-        description: "Không thể lưu thông tin sách. Vui lòng thử lại sau.",
-      });
+      toast.error("Lỗi", { description: apiErrorMessage(error, "Không thể lưu thông tin sách. Vui lòng thử lại sau.") });
     } finally {
       setIsSubmitting(false);
     }

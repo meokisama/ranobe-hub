@@ -58,7 +58,6 @@ app.use(
 // Not awaited: mongoose buffers commands until connected
 void connectDB();
 
-// uploadLimiter is attached to the POST/PUT upload routes in ebookRoutes/konoranoRoutes, not here.
 app.use("/api/ebooks", apiLimiter);
 app.use("/api/konoranos", apiLimiter);
 app.use("/api/hakos", apiLimiter);
