@@ -81,7 +81,7 @@ export function HakoForm({ hako, onSuccess, onCancel }: HakoFormProps) {
       onSuccess();
     } catch (error) {
       console.error("Lỗi khi lưu hako:", error);
-      toast.error("Lỗi", { description: apiErrorMessage(error, "Không thể lưu thông tin sách. Vui lòng thử lại sau.") });
+      toast.error("Không lưu được", { description: apiErrorMessage(error, "Không thể lưu thông tin sách. Vui lòng thử lại sau.") });
     } finally {
       setIsSubmitting(false);
     }

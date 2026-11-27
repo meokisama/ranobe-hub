@@ -86,7 +86,7 @@ export default function RootLayout({
     <html lang="vi">
       <body className={`${beVietnam.variable} ${fraunces.variable} ${shippori.variable} ${jetbrains.variable} antialiased`}>
         {children}
-        <Toaster richColors />
+        <Toaster />
       </body>
       <GoogleAnalytics gaId={process.env.NEXT_PUBLIC_GA4 as string} />
     </html>

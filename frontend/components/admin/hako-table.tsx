@@ -75,7 +75,7 @@ export function HakoTable({ hakos, onEdit, onDeleteSuccess }: HakoTableProps) {
       onDeleteSuccess();
     } catch (error) {
       console.error("Lỗi khi xóa hako:", error);
-      toast.error("Lỗi", {
+      toast.error("Không xóa được", {
         description: "Không thể xóa hako. Vui lòng thử lại sau.",
       });
     } finally {

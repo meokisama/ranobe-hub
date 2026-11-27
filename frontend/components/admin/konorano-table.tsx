@@ -75,7 +75,7 @@ export function KonoranoTable({ konoranos, onEdit, onDeleteSuccess }: KonoranoTa
       onDeleteSuccess();
     } catch (error) {
       console.error("Lỗi khi xóa konorano:", error);
-      toast.error("Lỗi", {
+      toast.error("Không xóa được", {
         description: "Không thể xóa konorano. Vui lòng thử lại sau.",
       });
     } finally {

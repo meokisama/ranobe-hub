@@ -78,7 +78,7 @@ export function EbookTable({ ebooks, onEdit, onDeleteSuccess }: EbookTableProps)
       onDeleteSuccess();
     } catch (error) {
       console.error("Lỗi khi xóa ebook:", error);
-      toast.error("Lỗi", {
+      toast.error("Không xóa được", {
         description: "Không thể xóa ebook. Vui lòng thử lại sau.",
       });
     } finally {

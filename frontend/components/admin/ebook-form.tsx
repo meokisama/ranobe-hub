@@ -66,7 +66,7 @@ export function EbookForm({ ebook, onSuccess, onCancel }: EbookFormProps) {
       })
       .catch((error) => {
         console.error("Lỗi khi lấy danh sách nhãn hiệu:", error);
-        toast.error("Lỗi", {
+        toast.error("Không tải được nhãn hiệu", {
           description: "Không thể lấy danh sách nhãn hiệu. Vui lòng thử lại sau.",
         });
       });
@@ -125,7 +125,7 @@ export function EbookForm({ ebook, onSuccess, onCancel }: EbookFormProps) {
       setIsSubmitting(true);
 
       if (!ebook && !ebookFile) {
-        toast.error("Lỗi", {
+        toast.error("Thiếu file ebook", {
           description: "Vui lòng tải lên file ebook",
         });
         return;
@@ -166,7 +166,7 @@ export function EbookForm({ ebook, onSuccess, onCancel }: EbookFormProps) {
       onSuccess();
     } catch (error) {
       console.error("Lỗi khi lưu ebook:", error);
-      toast.error("Lỗi", { description: apiErrorMessage(error, "Không thể lưu thông tin ebook. Vui lòng thử lại sau.") });
+      toast.error("Không lưu được", { description: apiErrorMessage(error, "Không thể lưu thông tin ebook. Vui lòng thử lại sau.") });
     } finally {
       setIsSubmitting(false);
     }

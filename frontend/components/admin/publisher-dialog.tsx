@@ -61,7 +61,7 @@ export function PublisherDialog({ onClose }: PublisherDialogProps) {
       setPublishers(response.data);
     } catch (error) {
       console.error("Lỗi khi lấy danh sách nhãn hiệu:", error);
-      toast.error("Lỗi", {
+      toast.error("Không tải được nhãn hiệu", {
         description: "Không thể lấy danh sách nhãn hiệu. Vui lòng thử lại sau.",
       });
     } finally {
@@ -102,7 +102,7 @@ export function PublisherDialog({ onClose }: PublisherDialogProps) {
       void fetchPublishers();
     } catch (error) {
       console.error("Lỗi khi lưu nhãn hiệu:", error);
-      toast.error("Lỗi", {
+      toast.error("Không lưu được", {
         description: "Không thể lưu thông tin nhãn hiệu. Vui lòng thử lại sau.",
       });
     } finally {
@@ -134,7 +134,7 @@ export function PublisherDialog({ onClose }: PublisherDialogProps) {
       void fetchPublishers();
     } catch (error) {
       console.error("Lỗi khi xóa nhãn hiệu:", error);
-      toast.error("Lỗi", {
+      toast.error("Không xóa được", {
         description: "Không thể xóa nhãn hiệu. Vui lòng thử lại sau.",
       });
     } finally {

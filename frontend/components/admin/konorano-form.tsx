@@ -102,7 +102,7 @@ export function KonoranoForm({ konorano, onSuccess, onCancel }: KonoranoFormProp
       setIsSubmitting(true);
 
       if (!konorano && (!coverFile || !konoranoFile)) {
-        toast.error("Lỗi", {
+        toast.error("Thiếu file", {
           description: "Vui lòng upload cả ảnh bìa và file sách",
         });
         setIsSubmitting(false);
@@ -145,7 +145,7 @@ export function KonoranoForm({ konorano, onSuccess, onCancel }: KonoranoFormProp
       onSuccess();
     } catch (error) {
       console.error("Lỗi khi lưu konorano:", error);
-      toast.error("Lỗi", { description: apiErrorMessage(error, "Không thể lưu thông tin sách. Vui lòng thử lại sau.") });
+      toast.error("Không lưu được", { description: apiErrorMessage(error, "Không thể lưu thông tin sách. Vui lòng thử lại sau.") });
     } finally {
       setIsSubmitting(false);
     }
